@@ -47,6 +47,7 @@ public class UndeclaredVariable extends AnalysisVisitor {
             return null;
         }
 
+        //table.getfields to check a name is in field
 
         // Create error report
         var message = String.format("Variable '%s' does not exist.", varRefName);
