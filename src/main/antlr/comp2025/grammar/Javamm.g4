@@ -5,6 +5,7 @@ grammar Javamm;
 }
 EQUALS : '=' ;
 
+
 CLASS : 'class' ;
 INT : 'int' ;
 PUBLIC : 'public' ;
