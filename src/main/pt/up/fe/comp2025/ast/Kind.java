@@ -26,7 +26,7 @@ public enum Kind {
     EXPR,
     BINARY_EXPR,
     INTEGER_LITERAL,
-    //IMPORT_DECL
+    IMPORT_DECL,
     VAR_REF_EXPR;
 
 

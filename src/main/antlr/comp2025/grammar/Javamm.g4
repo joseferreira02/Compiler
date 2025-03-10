@@ -6,10 +6,13 @@ grammar Javamm;
 
 CLASS : 'class' ;
 INT : 'int' ;
+BOOLEAN : 'boolean';
 PUBLIC : 'public' ;
 RETURN : 'return' ;
+IMPORT : 'import' ;
+ARRAY : '[]';
 
-INTEGER : [0-9] ;
+INTEGER : [0-9]+ ;
 ID : [a-zA-Z]+ ;
 
 WS : [ \t\n\r\f]+ -> skip ;
@@ -31,7 +34,11 @@ varDecl
     ;
 
 type
-    : name= INT ;
+    : name= INT
+    | type name=ARRAY+
+    | name= BOOLEAN
+    ;
+
 
 methodDecl locals[boolean isPublic=false]
     : (PUBLIC {$isPublic=true;})?
@@ -40,18 +47,32 @@ methodDecl locals[boolean isPublic=false]
         '{' varDecl* stmt* '}'
     ;
 
+importDecl
+    :IMPORT name=ID('.'ID)* ';'
+    ;
+
+
 param
     : type name=ID
     ;
 
 stmt
     : expr '=' expr ';' #AssignStmt //
+    | expr ';' #ExprStmt
     | RETURN expr ';' #ReturnStmt
     ;
 
 expr
-    : expr op= '*' expr #BinaryExpr //
-    | expr op= '+' expr #BinaryExpr //
+    : value='!' expr #Negation
+    | '(' expr ')' #Parenthesis
+    | expr '[' expr ']' #ArrayAccess
+    | value = 'new' type ('[' expr? ']')* #ArrayCreation // NEEDS FIXING
+    //| value = 'new' name=ID '()' #ObjectCreation
+    | '[' expr( ',' expr)* ']' #ArrayInit
+    | expr op=('*' | '/') expr #BinaryExpr //
+    | expr op= ('+' | '-') expr #BinaryExpr //
+    | expr op=('>' | '<'  | '==' | '!=' ) expr #RelationalExpr
+    | expr op=('&&' | '||' ) expr #LogicalExpr
     | value=INTEGER #IntegerLiteral //
     | name=ID #VarRefExpr //
     ;
