@@ -39,15 +39,23 @@ public class JmmSymbolTableBuilder {
         reports = new ArrayList<>();
 
         // TODO: After your grammar supports more things inside the program (e.g., imports) you will have to change this
-        var classDecl = root.getChild(0);
+        List<String> imports = root.getChildren().stream().filter(IMPORT_DECL::check)
+                .map(node -> node.getObjectAsList("name", String.class).toString())
+                .toList();
+
+        var classDecl = root.getChildren().stream().filter(node -> !IMPORT_DECL.check(node))
+                .findFirst().orElse(null);
+
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
         var methods = buildMethods(classDecl);
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
         var locals = buildLocals(classDecl);
+        var sup = buildSuper(classDecl);
+        var fields = buildFields(classDecl);
 
-        return new JmmSymbolTable(className, methods, returnTypes, params, locals);
+        return new JmmSymbolTable(className, methods, returnTypes, params, locals, sup, imports, fields);
     }
 
 
@@ -56,9 +64,7 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            // TODO: After you add more types besides 'int', you will have to update this
-            var returnType = TypeUtils.newIntType();
-            map.put(name, returnType);
+            map.put(name, getReturnType(method));
         }
 
         return map;
@@ -70,6 +76,7 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
+            List<Symbol> symbols = new ArrayList<>();
             var params = method.getChildren(PARAM).stream()
                     // TODO: When you support new types, this code has to be updated
                     .map(param -> new Symbol(TypeUtils.newIntType(), param.get("name")))
@@ -89,7 +96,7 @@ public class JmmSymbolTableBuilder {
             var name = method.get("name");
             var locals = method.getChildren(VAR_DECL).stream()
                     // TODO: When you support new types, this code has to be updated
-                    .map(varDecl -> new Symbol(TypeUtils.newIntType(), varDecl.get("name")))
+                    .map(varDecl -> new Symbol(TypeUtils.newIntType(), varDecl.get("symbol")))
                     .toList();
 
 
@@ -108,5 +115,57 @@ public class JmmSymbolTableBuilder {
         return methods;
     }
 
+    private String buildSuper(JmmNode classDecl) {
+        if (classDecl.hasAttribute("supername")){
+            return classDecl.get("supername");
+        }
+        return null;
+    }
+
+    private List<Symbol> buildFields(JmmNode classDecl){
+        List<Symbol> fields = new ArrayList<>();
+
+        for (var varDecl : classDecl.getChildren(VAR_DECL)){
+            var fieldName = varDecl.get("symbol");
+            var fieldTypeNode = varDecl.getChild(0);
+            var fieldType = getType(fieldTypeNode);
+            fields.add(new Symbol(fieldType, fieldName));
+        }
+        return fields;
+    }
+
+    private static Type getReturnType(JmmNode node) {
+        SpecsCheck.checkArgument(METHOD_DECL.check(node), () -> "Expected a method declaration: " + node);
+        if (node.getNumChildren() == 0){
+            return new Type("void", false);
+        }
+        JmmNode child = node.getChild(0);
+        return getType(child);
+    }
+
+    private static Type getType(JmmNode node) {
+        String nodeKind = node.getKind();
+
+        if ("IntArrayType".equals(nodeKind)) {
+            return new Type(TypeUtils.newIntType().toString(), true);
+        }
+        if ("IntVarArgType".equals(nodeKind)) {
+            return new Type("vararg", true);
+        }
+        if ("BoolType".equals(nodeKind)) {
+            return new Type(TypeUtils.newBoolType().toString(), false);
+        }
+        if ("IntType".equals(nodeKind)) {
+            return new Type(TypeUtils.newIntType().toString(), false);
+        }
+        if ("CustomType".equals(nodeKind)) {
+            return new Type(node.get("val"), false);
+        }
+        if ("StringType".equals(nodeKind)) {
+            return new Type(TypeUtils.newStringType().toString(), false);
+        }
+
+        return null;
+    }
 
 }
