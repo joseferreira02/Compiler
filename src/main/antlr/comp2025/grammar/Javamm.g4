@@ -3,6 +3,8 @@ grammar Javamm;
 @header {
     package pt.up.fe.comp2025;
 }
+EQUALS : '=' ;
+
 
 // keywords
 BOOL : 'boolean' ;
