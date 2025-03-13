@@ -21,6 +21,22 @@ public class TypeUtils {
         return new Type("int", false);
     }
 
+    public static Type newBoolType() {
+        return new Type("boolean", false);
+    }
+
+    public static Type newStringType() {
+        return new Type("string", false);
+    }
+
+    public static Type newMethodType() {
+        return new Type("method", false);
+    }
+
+    public static Type newImportType() {
+        return new Type("import", false);
+    }
+
     public static Type convertType(JmmNode typeNode) {
 
         // TODO: When you support new types, this must be updated
@@ -43,5 +59,32 @@ public class TypeUtils {
         return new Type("int", false);
     }
 
+    public static Type getReturnType(JmmNode retExpr, SymbolTable table) {
+        JmmNode curr = retExpr;
+
+        while (curr != null) {
+            if (Kind.METHOD_DECL.toString().equals(curr.getKind())){
+                String methodName = curr.get("name");
+                if ("main".equals(methodName)) {
+                    return new Type("void", false);
+                }
+                JmmNode type = curr.getChild(0);
+                String typeKind = type.getKind().toString();
+
+                switch (typeKind) {
+                    case "BoolType":
+                        return newBoolType();
+                    case "StringType":
+                        return newStringType();
+                    case "CustomType":
+                        return new Type(type.get("val"), false);
+                    default:
+                        return newIntType();
+                }
+            }
+            curr = curr.getParent();
+        }
+        return null;
+    }
 
 }
