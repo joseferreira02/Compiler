@@ -46,6 +46,8 @@ public class JmmSymbolTableBuilder {
         var classDecl = root.getChildren().stream().filter(node -> !IMPORT_DECL.check(node))
                 .findFirst().orElseThrow(null);
 
+        System.out.println(classDecl.toTree()); // TEMP
+
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
         var methods = buildMethods(classDecl);
@@ -170,6 +172,14 @@ public class JmmSymbolTableBuilder {
         }
         if ("StringType".equals(nodeKind)) {
             return new Type(TypeUtils.newStringType().toString(), false);
+        }
+
+        // Handle generic "Type" nodes
+        if ("Type".equals(nodeKind)) {
+            // Retrieve the "name" and "isArray" attributes from the Type node
+            String typeName = node.get("name"); // Get the type name (e.g., "int", "boolean")
+            boolean isArray = Boolean.parseBoolean(node.getOptional("isArray").orElse("false")); // Check if it's an array
+            return new Type(typeName, isArray);
         }
 
         return null;
