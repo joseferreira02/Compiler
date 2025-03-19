@@ -44,7 +44,7 @@ public class JmmSymbolTableBuilder {
                 .toList();
 
         var classDecl = root.getChildren().stream().filter(node -> !IMPORT_DECL.check(node))
-                .findFirst().orElse(null);
+                .findFirst().orElseThrow(null);
 
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
@@ -76,10 +76,10 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            List<Symbol> symbols = new ArrayList<>();
+
             var params = method.getChildren(PARAM).stream()
                     // TODO: When you support new types, this code has to be updated
-                    .map(param -> new Symbol(TypeUtils.newIntType(), param.get("name")))
+                    .map(param -> new Symbol(getType((JmmNode) param.getObject("name")), param.get("name")))
                     .toList();
 
             map.put(name, params);
@@ -95,10 +95,15 @@ public class JmmSymbolTableBuilder {
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
             var locals = method.getChildren(VAR_DECL).stream()
-                    // TODO: When you support new types, this code has to be updated
-                    .map(varDecl -> new Symbol(TypeUtils.newIntType(), varDecl.get("symbol")))
-                    .toList();
+                    .map(varDecl -> {
+                        var symbolNode = varDecl.getChild(0);
+                        var varName = symbolNode.get("name");
+                        var typeNode = symbolNode.getChild(0);
+                        var varType = getType(typeNode);
 
+                        return new Symbol(varType, varName);
+                    })
+                    .toList();
 
             map.put(name, locals);
         }
@@ -116,8 +121,8 @@ public class JmmSymbolTableBuilder {
     }
 
     private String buildSuper(JmmNode classDecl) {
-        if (classDecl.hasAttribute("supername")){
-            return classDecl.get("supername");
+        if (classDecl.hasAttribute("superName")){
+            return classDecl.get("superName");
         }
         return null;
     }
@@ -126,9 +131,11 @@ public class JmmSymbolTableBuilder {
         List<Symbol> fields = new ArrayList<>();
 
         for (var varDecl : classDecl.getChildren(VAR_DECL)){
-            var fieldName = varDecl.get("symbol");
-            var fieldTypeNode = varDecl.getChild(0);
+            var symbolNode = varDecl.getChild(0);
+            var fieldName = symbolNode.get("name");
+            var fieldTypeNode = symbolNode.getChild(0);
             var fieldType = getType(fieldTypeNode);
+
             fields.add(new Symbol(fieldType, fieldName));
         }
         return fields;
@@ -167,5 +174,7 @@ public class JmmSymbolTableBuilder {
 
         return null;
     }
+
+
 
 }
