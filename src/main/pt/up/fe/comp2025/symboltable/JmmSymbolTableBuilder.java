@@ -166,7 +166,7 @@ public class JmmSymbolTableBuilder {
             return new Type(TypeUtils.newIntType().toString(), false);
         }
         if ("CustomType".equals(nodeKind)) {
-            return new Type(node.get("val"), false);
+            return new Type(node.get("name"), false);
         }
         if ("StringType".equals(nodeKind)) {
             return new Type(TypeUtils.newStringType().toString(), false);
