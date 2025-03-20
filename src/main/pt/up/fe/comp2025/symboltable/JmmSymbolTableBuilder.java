@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
+import static pt.up.fe.comp2025.ast.TypeUtils.convertType;
 
 public class JmmSymbolTableBuilder {
 
@@ -66,7 +67,7 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            map.put(name, getReturnType(method));
+            map.put(name, convertType(method.getChild(0)));
         }
 
         return map;
@@ -81,7 +82,7 @@ public class JmmSymbolTableBuilder {
 
             var params = method.getChildren(PARAM).stream()
                     // TODO: When you support new types, this code has to be updated
-                    .map(param -> new Symbol(getType((JmmNode) param.getObject("name")), param.get("name")))
+                    .map(param -> new Symbol(convertType((JmmNode) param.getChild(0)), param.get("name")))
                     .toList();
 
             map.put(name, params);
@@ -101,7 +102,7 @@ public class JmmSymbolTableBuilder {
                         var symbolNode = varDecl.getChild(0);
                         var varName = symbolNode.get("name");
                         var typeNode = symbolNode.getChild(0);
-                        var varType = getType(typeNode);
+                        var varType = getType(typeNode); // use converType
 
                         return new Symbol(varType, varName);
                     })
@@ -118,6 +119,9 @@ public class JmmSymbolTableBuilder {
         var methods = classDecl.getChildren(METHOD_DECL).stream()
                 .map(method -> method.get("name"))
                 .toList();
+
+
+        // get return and build params
 
         return methods;
     }
@@ -136,7 +140,7 @@ public class JmmSymbolTableBuilder {
             var symbolNode = varDecl.getChild(0);
             var fieldName = symbolNode.get("name");
             var fieldTypeNode = symbolNode.getChild(0);
-            var fieldType = getType(fieldTypeNode);
+            var fieldType = convertType(fieldTypeNode);
 
             fields.add(new Symbol(fieldType, fieldName));
         }
@@ -155,6 +159,7 @@ public class JmmSymbolTableBuilder {
     private static Type getType(JmmNode node) {
         String nodeKind = node.getKind();
 
+        /*
         if ("IntArrayType".equals(nodeKind)) {
             return new Type(TypeUtils.newIntType().toString(), true);
         }
@@ -173,14 +178,7 @@ public class JmmSymbolTableBuilder {
         if ("StringType".equals(nodeKind)) {
             return new Type(TypeUtils.newStringType().toString(), false);
         }
-
-        // Handle generic "Type" nodes
-        if ("Type".equals(nodeKind)) {
-            // Retrieve the "name" and "isArray" attributes from the Type node
-            String typeName = node.get("name"); // Get the type name (e.g., "int", "boolean")
-            boolean isArray = Boolean.parseBoolean(node.getOptional("isArray").orElse("false")); // Check if it's an array
-            return new Type(typeName, isArray);
-        }
+        */
 
         return null;
     }

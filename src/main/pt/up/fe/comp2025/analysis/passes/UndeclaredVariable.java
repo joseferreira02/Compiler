@@ -47,6 +47,11 @@ public class UndeclaredVariable extends AnalysisVisitor {
             return null;
         }
 
+        // Check if the variable is a field of the class
+        if (table.getFields().stream()
+                .anyMatch(field -> field.getName().equals(varRefName))) {
+            return null;
+        }
         //table.getfields to check a name is in field
 
         // Create error report

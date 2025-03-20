@@ -17,6 +17,8 @@ public class TypeUtils {
         this.table = (JmmSymbolTable) table;
     }
 
+    //public static Type unkown() { }
+
     public static Type newIntType() {
         return new Type("int", false);
     }
@@ -37,13 +39,17 @@ public class TypeUtils {
         return new Type("import", false);
     }
 
+    //converts a node with kind = "type" (name off the rule in grammar)  into an instance of table.type
     public static Type convertType(JmmNode typeNode) {
 
-        // TODO: When you support new types, this must be updated
-        var name = typeNode.get("name");
-        var isArray = false;
+        String name = typeNode.get("name"); // Get the type name (e.g., "int", "boolean")
+        boolean isArray = Boolean.parseBoolean(typeNode.getOptional("isArray").orElse("false")); // Check if it's an array
+        boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false")); // Check if it's an array
 
-        return new Type(name, isArray);
+        Type temp = new Type(name, isArray);
+        temp.putObject("isVariadic",isVariadic);
+        return temp;
+
     }
 
 
@@ -59,32 +65,6 @@ public class TypeUtils {
         return new Type("int", false);
     }
 
-    public static Type getReturnType(JmmNode retExpr, SymbolTable table) {
-        JmmNode curr = retExpr;
 
-        while (curr != null) {
-            if (Kind.METHOD_DECL.toString().equals(curr.getKind())){
-                String methodName = curr.get("name");
-                if ("main".equals(methodName)) {
-                    return new Type("void", false);
-                }
-                JmmNode type = curr.getChild(0);
-                String typeKind = type.getKind().toString();
-
-                switch (typeKind) {
-                    case "BoolType":
-                        return newBoolType();
-                    case "StringType":
-                        return newStringType();
-                    case "CustomType":
-                        return new Type(type.get("val"), false);
-                    default:
-                        return newIntType();
-                }
-            }
-            curr = curr.getParent();
-        }
-        return null;
-    }
 
 }

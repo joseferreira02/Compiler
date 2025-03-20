@@ -1,9 +1,8 @@
-
 class MethodsAndFields{
 	int field1;
 	boolean field2;
 	MethodsAndFields field3;
-
+	
 	public int getField1(){
 		return field1;
 	}
@@ -18,6 +17,7 @@ class MethodsAndFields{
 
 	public int[] all(int a, boolean b, MethodsAndFields maf){
 		int[] c;
+		c = new int[1];
 		return c;
 	}
 
