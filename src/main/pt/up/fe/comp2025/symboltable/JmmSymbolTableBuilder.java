@@ -22,6 +22,8 @@ import static pt.up.fe.comp2025.ast.Kind.*;
 //o resultado do parser é a ast
 //implementar a função build: esse é o objetivo| convém saber o tipo, array, varargs
 //utilizar os testes para fazer a symboltable
+
+
 public class JmmSymbolTableBuilder {
 
     // In case we want to already check for some semantic errors during symbol table building.

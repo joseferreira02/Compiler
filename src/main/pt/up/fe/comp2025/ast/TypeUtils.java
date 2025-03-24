@@ -8,6 +8,8 @@ import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 /**
  * Utility methods regarding types.
  */
+
+//update functions to support more types (other then "init")
 public class TypeUtils {
 
 
