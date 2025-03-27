@@ -47,7 +47,6 @@ public class JmmSymbolTableBuilder {
         var classDecl = root.getChildren().stream().filter(node -> !IMPORT_DECL.check(node))
                 .findFirst().orElseThrow(null);
 
-        System.out.println(classDecl.toTree()); // TEMP
 
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
@@ -102,7 +101,7 @@ public class JmmSymbolTableBuilder {
                         var symbolNode = varDecl.getChild(0);
                         var varName = symbolNode.get("name");
                         var typeNode = symbolNode.getChild(0);
-                        var varType = getType(typeNode); // use converType
+                        var varType = convertType(typeNode);
 
                         return new Symbol(varType, varName);
                     })

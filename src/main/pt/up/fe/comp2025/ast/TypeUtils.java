@@ -5,6 +5,8 @@ import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
+import java.nio.file.FileAlreadyExistsException;
+
 /**
  * Utility methods regarding types.
  */
@@ -44,10 +46,11 @@ public class TypeUtils {
 
         String name = typeNode.get("name"); // Get the type name (e.g., "int", "boolean")
         boolean isArray = Boolean.parseBoolean(typeNode.getOptional("isArray").orElse("false")); // Check if it's an array
-        boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false")); // Check if it's an array
+        boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false")); // Check if it's an variadic
 
         Type temp = new Type(name, isArray);
         temp.putObject("isVariadic",isVariadic);
+        temp.putObject("isImported", false);
         return temp;
 
     }
@@ -61,10 +64,26 @@ public class TypeUtils {
      */
     public Type getExprType(JmmNode expr) {
 
-        // TODO: Update when there are new types
+
         return new Type("int", false);
     }
 
 
+    public Type getExprType(JmmNode expr, String method) {
+        switch (Kind.fromString(expr.getKind())){
+            case INTEGER_LITERAL:
+                return newIntType();
+            case BOOLEAN_LITERAL:
+                return newBoolType();
+            case VAR_REF_EXPR:
+                return table.findVariable(expr.get("name"), method);
+            case BINARY_EXPR:
+                if ("*+-/".contains(expr.get("op"))) {
+                    return new Type("int", false);
+                }
+                else return new Type("int",false);
+        }
+        return new Type("error",false);
+    }
 
 }

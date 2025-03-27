@@ -90,4 +90,35 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     }
 
 
+     public Type findVariable(String varName , String methodSignature){
+
+        if (params.containsKey(methodSignature)) {
+            List<Symbol> paramsList = params.get(methodSignature);
+            for (Symbol s : paramsList) {
+                if (s.getName().equals(varName)) {
+                    return s.getType();
+                }
+            }
+        }
+
+        if (locals.containsKey(methodSignature)) {
+            List<Symbol> localsList = locals.get(methodSignature);
+            for (Symbol s : localsList) {
+                if (s.getName().equals(varName)) {
+                    return s.getType();
+                }
+            }
+        }
+
+        if(fields != null){
+            for (Symbol s : fields) {
+                if (s.getName().equals(varName)) {
+                    return s.getType();
+                }
+            }
+        }
+
+        return  null;
+    }
+
 }
