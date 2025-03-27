@@ -90,6 +90,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     }
 
 
+
      public Type findVariable(String varName , String methodSignature){
 
         if (params.containsKey(methodSignature)) {

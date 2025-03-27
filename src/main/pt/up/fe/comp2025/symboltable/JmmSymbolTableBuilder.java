@@ -51,29 +51,29 @@ public class JmmSymbolTableBuilder {
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
         var methods = buildMethods(classDecl);
-        var returnTypes = buildReturnTypes(classDecl);
-        var params = buildParams(classDecl);
-        var locals = buildLocals(classDecl);
+        var returnTypes = buildReturnTypes(classDecl,imports);
+        var params = buildParams(classDecl,imports);
+        var locals = buildLocals(classDecl,imports);
         var sup = buildSuper(classDecl);
-        var fields = buildFields(classDecl);
+        var fields = buildFields(classDecl,imports);
 
         return new JmmSymbolTable(className, methods, returnTypes, params, locals, sup, imports, fields);
     }
 
 
-    private Map<String, Type> buildReturnTypes(JmmNode classDecl) {
+    private Map<String, Type> buildReturnTypes(JmmNode classDecl, List<String> imports) {
         Map<String, Type> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            map.put(name, convertType(method.getChild(0)));
+            map.put(name, convertType(method.getChild(0),imports));
         }
 
         return map;
     }
 
 
-    private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
+    private Map<String, List<Symbol>> buildParams(JmmNode classDecl, List<String> imports) {
         Map<String, List<Symbol>> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
@@ -81,7 +81,7 @@ public class JmmSymbolTableBuilder {
 
             var params = method.getChildren(PARAM).stream()
                     // TODO: When you support new types, this code has to be updated
-                    .map(param -> new Symbol(convertType((JmmNode) param.getChild(0)), param.get("name")))
+                    .map(param -> new Symbol(convertType((JmmNode) param.getChild(0),imports), param.get("name")))
                     .toList();
 
             map.put(name, params);
@@ -90,7 +90,7 @@ public class JmmSymbolTableBuilder {
         return map;
     }
 
-    private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
+    private Map<String, List<Symbol>> buildLocals(JmmNode classDecl, List<String> imports) {
 
         var map = new HashMap<String, List<Symbol>>();
 
@@ -101,7 +101,7 @@ public class JmmSymbolTableBuilder {
                         var symbolNode = varDecl.getChild(0);
                         var varName = symbolNode.get("name");
                         var typeNode = symbolNode.getChild(0);
-                        var varType = convertType(typeNode);
+                        var varType = convertType(typeNode, imports);
 
                         return new Symbol(varType, varName);
                     })
@@ -132,14 +132,14 @@ public class JmmSymbolTableBuilder {
         return null;
     }
 
-    private List<Symbol> buildFields(JmmNode classDecl){
+    private List<Symbol> buildFields(JmmNode classDecl, List<String> imports) {
         List<Symbol> fields = new ArrayList<>();
 
         for (var varDecl : classDecl.getChildren(VAR_DECL)){
             var symbolNode = varDecl.getChild(0);
             var fieldName = symbolNode.get("name");
             var fieldTypeNode = symbolNode.getChild(0);
-            var fieldType = convertType(fieldTypeNode);
+            var fieldType = convertType(fieldTypeNode,imports);
 
             fields.add(new Symbol(fieldType, fieldName));
         }

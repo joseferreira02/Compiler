@@ -6,6 +6,7 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
 import java.nio.file.FileAlreadyExistsException;
+import java.util.List;
 
 /**
  * Utility methods regarding types.
@@ -22,12 +23,18 @@ public class TypeUtils {
     //public static Type unkown() { }
 
     public static Type newIntType() {
-        return new Type("int", false);
+        Type t = new Type("int", false);
+        t.putObject("isImported", false);
+        return t;
     }
 
     public static Type newBoolType() {
-        return new Type("boolean", false);
+        Type t =  new Type("boolean", false);
+        t.putObject("isImported", false);
+        return t;
     }
+
+
 
     public static Type newStringType() {
         return new Type("string", false);
@@ -54,6 +61,17 @@ public class TypeUtils {
         return temp;
 
     }
+    public static Type convertType(JmmNode typeNode, List<String> imports) {
+        String name = typeNode.get("name");
+        boolean isArray = Boolean.parseBoolean(typeNode.getOptional("isArray").orElse("false"));
+        boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false"));
+        boolean isImported = imports.contains("[" + name + "]");
+
+        Type type = new Type(name, isArray);
+        type.putObject("isVariadic", isVariadic);
+        type.putObject("isImported", isImported);
+        return type;
+    }
 
 
     /**
@@ -77,13 +95,28 @@ public class TypeUtils {
                 return newBoolType();
             case VAR_REF_EXPR:
                 return table.findVariable(expr.get("name"), method);
+            case NEW_OBJECT_EXPR:
+                if(table.getImports().contains("["+expr.get("name")+"]")){
+                    Type t = new Type(expr.get("name"),false);
+                    t.putObject("isImported",true);
+                    return t;
+                }
+                if(table.getClassName().equals("["+expr.get("name")+"]")){
+                    Type t = new Type(expr.get("name"),false);
+                    t.putObject("isImported",false);
+                    return t;
+                }
+                return null;
             case BINARY_EXPR:
                 if ("*+-/".contains(expr.get("op"))) {
                     return new Type("int", false);
                 }
                 else return new Type("int",false);
         }
-        return new Type("error",false);
+        Type t = new Type("error",false);
+        t.putObject("isImported",false);
+        return t;
+
     }
 
 }

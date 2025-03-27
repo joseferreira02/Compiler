@@ -22,60 +22,10 @@ public class BinaryExprError extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.BINARY_EXPR, this::visitBinary);
-        addVisit(Kind.ARRAY_EXPR, this::visitArrayExpr);
-        addVisit(Kind.ASSIGN_STMT, this::visitAssignStmt);
-
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         currentMethod = method.get("name");
-        return null;
-    }
-
-    private Void visitArrayExpr(JmmNode arrayNode , SymbolTable table){
-        TypeUtils t = new TypeUtils(table);
-
-        Type parent = t.getExprType(arrayNode.getParent());
-
-        for(JmmNode child : arrayNode.getChildren()){
-            Type childType = t.getExprType(child,this.currentMethod);
-            if(!parent.equals(childType)){
-                // Create error report
-                var message = String.format("Operation %s is impossible", "arrayNodeOp");
-                addReport(Report.newError(
-                        Stage.SEMANTIC,
-                        arrayNode.getLine(),
-                        arrayNode.getColumn(),
-                        message,
-                        null)
-                );
-
-                return null;
-            }
-        }
-        return null;
-    }
-
-
-    private Void visitAssignStmt(JmmNode assignmentNode, SymbolTable table) {
-
-        TypeUtils t = new TypeUtils(table);
-
-        Type variable = t.getExprType(assignmentNode.getChildren().get(0), this.currentMethod);
-        Type value = t.getExprType(assignmentNode.getChildren().get(1), this.currentMethod);
-
-        if(variable.equals(value)) return null;
-
-        // Create error report
-        var message = String.format("Operation %s is impossible", "GHJK");
-        addReport(Report.newError(
-                Stage.SEMANTIC,
-                assignmentNode.getLine(),
-                assignmentNode.getColumn(),
-                message,
-                null)
-        );
-
         return null;
     }
 
@@ -90,8 +40,10 @@ public class BinaryExprError extends AnalysisVisitor {
         Type right = t.getExprType(binaryNode.getChildren().get(1), this.currentMethod);
         Type opType = t.getExprType(binaryNode, this.currentMethod);
 
-        if (left.equals(right) && right.equals(opType)) return null;
+        Boolean leftOp = Boolean.TRUE.equals(left.getObject("isImported")) || left.equals(opType);
+        Boolean rightOp = Boolean.TRUE.equals(right.getObject("isImported")) || right.equals(opType);
 
+        if(leftOp && rightOp) return null;
 
         // Create error report
         var message = String.format("Operation %s is impossible", binaryNodeOp);
