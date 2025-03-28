@@ -5,6 +5,7 @@ import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
+import javax.lang.model.element.TypeElement;
 import java.nio.file.FileAlreadyExistsException;
 import java.util.List;
 
@@ -46,6 +47,12 @@ public class TypeUtils {
 
     public static Type newImportType() {
         return new Type("import", false);
+    }
+
+    public static Type newArrayType() {
+        Type t = new Type("int", true);
+        t.putObject("isImported", false);
+        return t;
     }
 
     //converts a node with kind = "type" (name off the rule in grammar)  into an instance of table.type
@@ -95,6 +102,14 @@ public class TypeUtils {
                 return newBoolType();
             case VAR_REF_EXPR:
                 return table.findVariable(expr.get("name"), method);
+            case ARRAY_EXPR:
+                Type temp = getExprType(expr.getChild(0), method);
+                Type array =   new Type(temp.getName(), true);
+                array.putObject("isImported",false);
+                return array;
+            case NEW_ARRAY_EXPR:
+                Type arrayType = newArrayType();
+                return arrayType;
             case NEW_OBJECT_EXPR:
                 if(table.getImports().contains("["+expr.get("name")+"]")){
                     Type t = new Type(expr.get("name"),false);
