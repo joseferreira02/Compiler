@@ -8,6 +8,7 @@ class ArrayAccessOnInt {
         int a;
         a = 0;
 
+        a[10];
         return a[10];
     }
 }

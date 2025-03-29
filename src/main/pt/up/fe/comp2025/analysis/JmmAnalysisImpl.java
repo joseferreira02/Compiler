@@ -4,13 +4,11 @@ import pt.up.fe.comp.jmm.analysis.JmmAnalysis;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.ast.JmmNode;
-import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
 import pt.up.fe.comp.jmm.parser.JmmParserResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.ReportType;
 import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.passes.*;
-import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTableBuilder;
 
 import java.util.ArrayList;
@@ -29,7 +27,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
      * @return
      */
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
-        return List.of(new UndeclaredVariable());
+        return List.of(new UndeclaredVariable(),new BinaryExprError(), new ReturnTypeCheck(), new MethodCallCheck(),new AssignmentCompatibilityCheck(),new ConditionTypeCheck(),new ArrayAccess());
     }
 
     @Override
@@ -41,6 +39,14 @@ public class JmmAnalysisImpl implements JmmAnalysis {
 
         List<Report> reports = symbolTableBuilder.getReports();
 
+
+        //errors
+        if (!reports.isEmpty()) {
+            System.out.println("Symbol Table Reports:");
+            reports.forEach(System.out::println);
+        }
+
+        printTree(rootNode,0);
         return new JmmSemanticsResult(parserResult, table, reports);
     }
 
@@ -61,11 +67,20 @@ public class JmmAnalysisImpl implements JmmAnalysis {
             try {
                 var passReports = analysisVisitor.analyze(rootNode, table);
 
+                // DEBUG: Print reports after each analysis pass
+                if (!passReports.isEmpty()) {
+                    System.out.println("Reports from " + analysisVisitor.getClass().getSimpleName() + ":");
+                    passReports.forEach(System.out::println);
+                }
+
                 var hasSymbolTableErrors = passReports.stream()
                         .anyMatch(report -> report.getType() == ReportType.ERROR);
 
 
                 reports.addAll(passReports);
+
+
+
 
                 // Return early in case of error report
                 if (hasSymbolTableErrors) {
@@ -88,6 +103,20 @@ public class JmmAnalysisImpl implements JmmAnalysis {
 
         return new JmmSemanticsResult(semanticsResult, reports);
     }
+
+
+    private void printTree(JmmNode node, int level) {
+        // Print the current node with indentation
+        System.out.println("  ".repeat(level) + node.getKind() + " " + node.getAttributes());
+
+        // Recursively print each child node
+        for (JmmNode child : node.getChildren()) {
+            printTree(child, level + 1);
+        }
+    }
+
+
+
 
 
 }

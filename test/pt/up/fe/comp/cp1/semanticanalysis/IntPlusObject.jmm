@@ -10,7 +10,6 @@ class IntPlusObject {
         A a;
 
         a = new A();
-
         return 10 + a;
     }
 }

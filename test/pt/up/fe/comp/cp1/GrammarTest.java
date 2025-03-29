@@ -158,9 +158,7 @@ public class GrammarTest {
     }
 
     @Test
-    public void testArrayAccess() {
-        TestUtils.parseVerbose("a[10]", EXPRESSION);
-    }
+    public void testArrayAccess() { TestUtils.parseVerbose("a[10]", EXPRESSION); }
 
     @Test
     public void testArrayAccessChain() {
@@ -251,5 +249,6 @@ public class GrammarTest {
     public void testExprArrayInit() {
         TestUtils.parseVerbose("[10, 20, 30]", EXPRESSION);
     }
+
 
 }

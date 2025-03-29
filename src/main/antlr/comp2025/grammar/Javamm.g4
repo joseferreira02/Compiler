@@ -94,7 +94,7 @@ classDecl
 methodDecl locals[boolean isPublic= false, boolean isStatic= false]
     : (PUBLIC {$isPublic= true;})? (STATIC {$isStatic= true;})? // modifiers
       type name= ID
-      LPAREN (symbol (COMMA symbol)*)? RPAREN
+      LPAREN (param (COMMA param)*)? RPAREN
       LCURLY
         varDecl*
         stmt*
@@ -102,7 +102,7 @@ methodDecl locals[boolean isPublic= false, boolean isStatic= false]
     ;
 
 varDecl
-    : symbol SEMI
+    : param SEMI
     ;
 
 stmt
@@ -127,17 +127,15 @@ elseClause
     ;
 
 // A type followed by an identifier (the name of a variable).
-symbol
+param
     : type name= ID
     ;
 
 type locals[boolean isArray= false, boolean isVariadic= false]
     : name= BOOL
-    | name= INT
+    | name= INT (LBRACKET RBRACKET {$isArray= true;} | ELLIPSIS {$isArray= true; $isVariadic= true;})?
     | name= VOID
-    | name= ID
-    | type LBRACKET RBRACKET {$isArray= true;}
-    | type ELLIPSIS {$isArray= true;} {$isVariadic= true;}
+    | name= ID (LBRACKET RBRACKET {$isArray= true;} | ELLIPSIS {$isArray= true; $isVariadic= true;})?
     ;
 
 expr
