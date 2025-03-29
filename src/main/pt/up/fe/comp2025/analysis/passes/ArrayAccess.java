@@ -35,7 +35,17 @@ public class ArrayAccess extends AnalysisVisitor {
     private  Void visitArrayAccessExpr(JmmNode arrayAccessNode, SymbolTable table){
         TypeUtils t = new TypeUtils(table);
 
-        Type parent = t.getExprType(arrayAccessNode.getParent());
+        Type array = t.getExprType(arrayAccessNode.getChild(0), this.currentMethod);
+        Type access = t.getExprType(arrayAccessNode.getChild(1),currentMethod);
+
+        Boolean cond = true;
+
+        if(!access.getName().equals("int"))cond = false;
+
+        if(!array.isArray()) cond = false;
+        if(arrayAccessNode.getChildren().size() > 2) cond = false;
+
+        if(cond)return null;
 
         var message = String.format("Operation %s is impossible", "Array Access");
         addReport(Report.newError(

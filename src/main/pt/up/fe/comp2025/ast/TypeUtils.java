@@ -110,6 +110,11 @@ public class TypeUtils {
             case NEW_ARRAY_EXPR:
                 Type arrayType = newArrayType();
                 return arrayType;
+            case ARRAY_ACCESS_EXPR:
+                Type access = getExprType(expr.getChild(0), method);
+                Type finalVal = new Type(access.getName(), false);
+                finalVal.putObject("isImported",false);
+                return finalVal;
             case NEW_OBJECT_EXPR:
                 if(table.getImports().contains("["+expr.get("name")+"]")){
                     Type t = new Type(expr.get("name"),false);
@@ -122,6 +127,33 @@ public class TypeUtils {
                     return t;
                 }
                 return null;
+            case CALL_EXPR:
+                Type classType = getExprType(expr.getChild(0), method);
+                if (classType.getName().equals(table.getClassName())) {
+                    Type t = table.getReturnType(expr.get("name"));
+                    t.putObject("isImported", false);
+                    return t;
+                }
+                if (Boolean.TRUE.equals(classType.getObject("isImported"))) {
+                    Type t = new Type(expr.get("name"), false);
+                    t.putObject("isImported", true);
+                    return t;
+                }
+                return null;
+            case GROUPING:
+                return getExprType(expr.getChild(0), method);
+            case IF_STMT:
+                Type cond = getExprType(expr.getChild(0), method);
+                if (!"boolean".equals(cond.getName()))
+                    throw new RuntimeException("If condition is not boolean: " + cond.getName());
+                return newBoolType();
+            case IF_CLAUSE:
+                return getExprType(expr.getChild(0),method);
+            case WHILE_STMT:
+                Type whileCond = getExprType(expr.getChild(0), method);
+                if (!"boolean".equals(whileCond.getName()))
+                    throw new RuntimeException("While condition is not boolean: " + whileCond.getName());
+                return newBoolType();
             case BINARY_EXPR:
                 if ("*+-/".contains(expr.get("op"))) {
                     return new Type("int", false);

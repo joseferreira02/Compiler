@@ -23,6 +23,7 @@ public class ConditionTypeCheck extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.IF_STMT, this::visitIfStmt);
+        addVisit(Kind.WHILE_STMT, this::visitWhileStmt); // while_stmt
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
@@ -30,25 +31,36 @@ public class ConditionTypeCheck extends AnalysisVisitor {
         return null;
     }
 
-    private Void visitIfStmt(JmmNode binaryNode, SymbolTable table) {
+    private Void visitIfStmt(JmmNode ifNode, SymbolTable table) {
 
         TypeUtils t = new TypeUtils(table);
-
-        //LOGICA DO IF
-
-        // Create error report
-        var message = String.format("Operation %s is impossible", "IF CONDITION");
-        addReport(Report.newError(
-                Stage.SEMANTIC,
-                binaryNode.getLine(),
-                binaryNode.getColumn(),
-                message,
-                null)
-        );
-
+        Type cond = t.getExprType(ifNode.getChild(0), currentMethod);
+        if (!"boolean".equals(cond.getName())) {
+            var message = String.format("If condition is not boolean: %s", cond.getName());
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    ifNode.getLine(),
+                    ifNode.getColumn(),
+                    message,
+                    null)
+            );
+        }
         return null;
     }
 
+    private Void visitWhileStmt(JmmNode whileNode, SymbolTable table) {
+        TypeUtils t = new TypeUtils(table);
+        Type cond = t.getExprType(whileNode.getChild(0), currentMethod);
+        if (!"boolean".equals(cond.getName())) {
+            var message = String.format("While condition is not boolean: %s", cond.getName());
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    whileNode.getLine(),
+                    whileNode.getColumn(),
+                    message,
+                    null));}
+        return null;
+    }
 
 
 

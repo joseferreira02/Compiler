@@ -174,5 +174,11 @@ public class SemanticAnalysisTest {
         System.out.println(result.getReports());
     }
 
+    @Test
+    public  void accessArray() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/AccessArray.jmm"));
+        TestUtils.noErrors(result);
+    }
 
 }

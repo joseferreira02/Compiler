@@ -28,6 +28,9 @@ public enum Kind {
     INTEGER_LITERAL,
     IMPORT_DECL,
 
+    GROUPING,
+    IF_CLAUSE,
+    WHILE_STMT,
     IF_STMT,
     NEW_ARRAY_EXPR,
     NEW_OBJECT_EXPR,
