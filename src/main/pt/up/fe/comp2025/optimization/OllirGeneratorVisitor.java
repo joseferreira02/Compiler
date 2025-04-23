@@ -6,6 +6,7 @@ import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
@@ -43,13 +44,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     protected void buildVisitor() {
 
         addVisit(PROGRAM, this::visitProgram);
+        addVisit(IMPORT_DECL, this::visitImport);
         addVisit(CLASS_DECL, this::visitClass);
         addVisit(METHOD_DECL, this::visitMethodDecl);
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
+        addVisit(EXPR, this::visitExprStmt);
 
-//        setDefaultVisit(this::defaultVisit);
+
+        setDefaultVisit(this::defaultVisit);
     }
 
 
@@ -86,27 +90,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitReturn(JmmNode node, Void unused) {
-        // TODO: Hardcoded for int type, needs to be expanded
-        Type retType = TypeUtils.newIntType();
-
-
-        StringBuilder code = new StringBuilder();
-
-
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
+        Type retType = node.getNumChildren() > 0 ? types.getExprType(node.getChild(0)) : new Type("void", false);
 
-
-        code.append(expr.getComputation());
-        code.append("ret");
-        code.append(ollirTypes.toOllirType(retType));
-        code.append(SPACE);
-
-        code.append(expr.getCode());
-
-        code.append(END_STMT);
-
-        return code.toString();
+        return expr.getComputation() + "ret" + ollirTypes.toOllirType(retType) + SPACE + expr.getCode() + END_STMT;
     }
+
 
 
     private String visitParam(JmmNode node, Void unused) {
@@ -117,6 +106,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String code = id + typeCode;
 
         return code;
+    }
+
+    private String visitImport(JmmNode node, Void u) {
+        List<String> name = node.getObjectAsList("name", String.class);
+        return "import " + String.join(".", name) + END_STMT;
     }
 
 
@@ -203,6 +197,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
+
+    private String visitExprStmt(JmmNode node, Void unused) {
+        var expr = exprVisitor.visit(node.getChild(0));
+        return expr.getComputation() + expr.getCode() + END_STMT;
+    }
+
 
     /**
      * Default visitor. Visits every child node and return an empty string.
