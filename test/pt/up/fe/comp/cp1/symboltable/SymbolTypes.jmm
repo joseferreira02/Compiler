@@ -1,0 +1,28 @@
+import random;
+
+class SymbolTypes {
+    int a;
+    boolean b;
+    String c;
+    int[] d;
+    random e;
+
+    public int method1(int x, boolean y, String z) {
+        int local1;
+        boolean local2;
+        String[] local3;
+        return x;
+    }
+
+    public boolean method2() {
+        int[] localArray;
+        localArray = new int[10];
+        return b;
+    }
+
+    public String method3(String param1) {
+        String localString;
+        localString = param1;
+        return localString;
+    }
+}

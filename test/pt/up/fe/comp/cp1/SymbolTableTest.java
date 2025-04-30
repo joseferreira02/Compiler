@@ -5,7 +5,7 @@ import pt.up.fe.comp.TestUtils;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.specs.util.SpecsIo;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.*;
 
 /**
  * Test variable lookup.
@@ -130,4 +130,77 @@ public class SymbolTableTest {
         assertEquals("Parameter 2", "boolean", parameters.get(1).getType().getName());
         assertEquals("Parameter 3", "Parameters", parameters.get(2).getType().getName());
     }
+
+    @Test
+    public void CustomImportsTest() {
+        var semantics = test("symboltable/CustomImports.jmm", false);
+        var imports = semantics.getSymbolTable().getImports();
+        assertEquals("Number of imports", 5, imports.size());
+        assertEquals("First import", "io", imports.get(0));
+        assertEquals("Second import", "Quicksort", imports.get(1));
+        assertEquals("Third import", "java.util.ArrayList", imports.get(2));
+        assertEquals("Fourth import", "java.util.HashMap", imports.get(3));
+        assertEquals("Fifth import", "java.util.Random", imports.get(4));
+    }
+
+    @Test
+    public void FieldsInsideMethod() {
+        var semantics = test("symboltable/FieldsInsideMethod.jmm", false);
+        var st = semantics.getSymbolTable();
+        var methods = st.getMethods();
+
+        // Check method1 local variables
+        var method1Locals = st.getLocalVariables("method1");
+        assertEquals("Number of local variables in method1", 2, method1Locals.size());
+        assertEquals("Local variable 1 name", "c", method1Locals.get(0).getName());
+        assertEquals("Local variable 1 type", "int", method1Locals.get(0).getType().getName());
+        assertTrue("Local variable 1 is array", method1Locals.get(0).getType().isArray());
+        assertEquals("Local variable 2 name", "method1String", method1Locals.get(1).getName());
+        assertEquals("Local variable 2 type", "String", method1Locals.get(1).getType().getName());
+
+        var method2Locals = st.getLocalVariables("method2");
+        assertEquals("Number of local variables in method2", 1, method2Locals.size());
+        assertEquals("Local variable 1 name", "method2Bool", method2Locals.get(0).getName());
+        assertEquals("Local variable 1 type", "bool", method2Locals.get(0).getType().getName());
+    }
+
+
+    @Test
+    public void SymbolTypes() {
+        var semantics = test("symboltable/SymbolTypes.jmm", false);
+        var st = semantics.getSymbolTable();
+
+        // Check fields
+        for (var field : st.getFields()) {
+            assertNotNull("Field type should not be null", field.getType());
+        }
+
+        // Check parameters
+        for (var method : st.getMethods()) {
+            for (var param : st.getParameters(method)) {
+                assertNotNull("Parameter type should not be null", param.getType());
+            }
+        }
+
+        // Check local variables
+        for (var method : st.getMethods()) {
+            for (var local : st.getLocalVariables(method)) {
+                assertNotNull("Local variable type should not be null", local.getType());
+            }
+        }
+    }
+
+
+    @Test
+    public void ImportedFields() {
+        var semantics = test("symboltable/SymbolTypes.jmm", false);
+        var st = semantics.getSymbolTable();
+        var fieldE = st.getFields().stream()
+                .filter(field -> field.getName().equals("e"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Field 'e' not found"));
+
+        //assertTrue("Field 'e' should be marked as imported", fieldE.getType().getObject("isImported"));
+    }
 }
+

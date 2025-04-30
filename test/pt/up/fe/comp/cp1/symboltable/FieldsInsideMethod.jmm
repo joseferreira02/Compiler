@@ -1,0 +1,19 @@
+import java.util.List;
+import java.util.Map;
+import custom.package.MyClass;
+
+class ComplexClass extends BaseClass {
+
+
+    public void method1(int param1) {
+        int[] c;
+        String method1String;
+
+    }
+
+    public void method2(int param1) {
+        bool method2Bool;
+    }
+
+
+}

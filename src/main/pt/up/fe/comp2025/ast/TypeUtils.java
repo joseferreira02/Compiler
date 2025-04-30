@@ -72,7 +72,7 @@ public class TypeUtils {
         String name = typeNode.get("name");
         boolean isArray = Boolean.parseBoolean(typeNode.getOptional("isArray").orElse("false"));
         boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false"));
-        boolean isImported = imports.contains("[" + name + "]");
+        boolean isImported = imports.contains( name );
 
         Type type = new Type(name, isArray);
         type.putObject("isVariadic", isVariadic);
