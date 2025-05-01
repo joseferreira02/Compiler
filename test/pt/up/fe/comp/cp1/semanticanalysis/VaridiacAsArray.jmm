@@ -1,0 +1,13 @@
+class VaridiacAsArray {
+
+    public int foo() {
+        int a;
+        a = this.varargs([10,20,30]);
+        return a;
+    }
+
+    public int varargs(int... a) {
+        return a[0];
+    }
+
+}

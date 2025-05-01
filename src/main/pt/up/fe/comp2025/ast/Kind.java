@@ -38,6 +38,7 @@ public enum Kind {
     ARRAY_ACCESS_EXPR, //TEMP
     ARRAY_EXPR, //TEMP
     CALL_EXPR, //TEMP
+    THIS_EXPR,
 
     VAR_REF_EXPR;
 

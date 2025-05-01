@@ -90,6 +90,16 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     }
 
 
+    public Boolean isClassImported(){
+        if (imports == null) return false;
+        String superVar = this.getSuper();
+        for (String imp : imports) {
+            if (imp.equals(superVar)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
      public Type findVariable(String varName , String methodSignature){
 

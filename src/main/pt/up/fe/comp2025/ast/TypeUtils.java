@@ -6,6 +6,7 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
 import javax.lang.model.element.TypeElement;
+import javax.naming.Binding;
 import java.nio.file.FileAlreadyExistsException;
 import java.util.List;
 
@@ -29,12 +30,17 @@ public class TypeUtils {
         return t;
     }
 
+    public  Type newClassType() {
+        Type t = new Type(table.getClassName(), false);
+        t.putObject("isImported", table.isClassImported());
+        return t;
+    }
+
     public static Type newBoolType() {
         Type t =  new Type("boolean", false);
         t.putObject("isImported", false);
         return t;
     }
-
 
 
     public static Type newStringType() {
@@ -80,6 +86,24 @@ public class TypeUtils {
         return type;
     }
 
+    public static Type convertType(JmmNode typeNode, List<String> imports, JmmNode classDecl) {
+        String name = typeNode.get("name");
+        boolean isArray = Boolean.parseBoolean(typeNode.getOptional("isArray").orElse("false"));
+        boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false"));
+        boolean isImported = imports.contains( name );
+
+        if(classDecl.get("name").equals(name)){
+            if(classDecl.hasAttribute("superName")){
+                    isImported = imports.contains(classDecl.get("superName"));
+            }
+        }
+
+        Type type = new Type(name, isArray);
+        type.putObject("isVariadic", isVariadic);
+        type.putObject("isImported", isImported);
+        return type;
+    }
+
 
     /**
      * Gets the {@link Type} of an arbitrary expression.
@@ -93,8 +117,8 @@ public class TypeUtils {
         return new Type("int", false);
     }
 
-
     public Type getExprType(JmmNode expr, String method) {
+        //missing lazy loading
         switch (Kind.fromString(expr.getKind())){
             case INTEGER_LITERAL:
                 return newIntType();
@@ -116,19 +140,23 @@ public class TypeUtils {
                 finalVal.putObject("isImported",false);
                 return finalVal;
             case NEW_OBJECT_EXPR:
-                if(table.getImports().contains("["+expr.get("name")+"]")){
+                if(table.getImports().contains(expr.get("name"))){
                     Type t = new Type(expr.get("name"),false);
                     t.putObject("isImported",true);
                     return t;
                 }
-                if(table.getClassName().equals("["+expr.get("name")+"]")){
+                if(table.getClassName().equals(expr.get("name"))){
                     Type t = new Type(expr.get("name"),false);
-                    t.putObject("isImported",false);
+                    t.putObject("isImported",table.isClassImported());
                     return t;
                 }
                 return null;
             case CALL_EXPR:
-                Type classType = getExprType(expr.getChild(0), method);
+
+                Type classType = Kind.fromString(expr.getChild(0).getKind()) == Kind.THIS_EXPR
+                        ? newClassType()
+                        : getExprType(expr.getChild(0), method);
+
                 if (classType.getName().equals(table.getClassName())) {
                     Type t = table.getReturnType(expr.get("name"));
                     t.putObject("isImported", false);
@@ -154,6 +182,8 @@ public class TypeUtils {
                 if (!"boolean".equals(whileCond.getName()))
                     throw new RuntimeException("While condition is not boolean: " + whileCond.getName());
                 return newBoolType();
+            case THIS_EXPR:
+                return getExprType(expr.getParent(),method);
             case BINARY_EXPR:
                 if ("*+-/".contains(expr.get("op"))) {
                     return new Type("int", false);

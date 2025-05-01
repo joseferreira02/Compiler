@@ -60,12 +60,20 @@ public class AssignmentCompatibilityCheck extends AnalysisVisitor {
         Type variable = t.getExprType(assignmentNode.getChildren().get(0), this.currentMethod);
         Type value = t.getExprType(assignmentNode.getChildren().get(1), this.currentMethod);
 
-        boolean condition = Boolean.TRUE.equals(value.getObject("isImported")) || Boolean.TRUE.equals(variable.getObject("isImported")) || variable.equals(value);
+        boolean checkBasicType = variable.equals(value);
+        boolean checkImports = Boolean.TRUE.equals(value.getObject("isImported")) || Boolean.TRUE.equals(variable.getObject("isImported"));
+        if(variable.getName().equals(table.getClassName()) || value.getName().equals(table.getClassName())){
+            checkImports = Boolean.TRUE.equals(value.getObject("isImported")) && Boolean.TRUE.equals(variable.getObject("isImported"));
+        }
+
+        boolean condition = checkImports || checkBasicType;
+
+
+        //boolean condition = Boolean.TRUE.equals(value.getObject("isImported")) || Boolean.TRUE.equals(variable.getObject("isImported")) || variable.equals(value);
+
 
         if(condition) return null;
 
-
-        if(variable.equals(value)) return null;
 
         // Create error report
         var message = String.format("Operation %s is impossible", "ASSIGNMENT");

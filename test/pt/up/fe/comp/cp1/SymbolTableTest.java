@@ -1,5 +1,6 @@
 package pt.up.fe.comp.cp1;
 
+import org.junit.Assert;
 import org.junit.Test;
 import pt.up.fe.comp.TestUtils;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
@@ -200,7 +201,16 @@ public class SymbolTableTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Field 'e' not found"));
 
-        //assertTrue("Field 'e' should be marked as imported", fieldE.getType().getObject("isImported"));
+        assertTrue("Field 'e' should be marked as imported", (Boolean) fieldE.getType().getObject("isImported"));
+    }
+
+    @Test
+    public void ExtendedClass(){
+        var semantics = test("symboltable/ExtendedClass.jmm", false);
+        var st = semantics.getSymbolTable();
+
+        Assert.assertEquals("B", st.getSuper());
+        Assert.assertEquals("V should be considered Imported",true, st.getFields().get(0).getType().getObject("isImported"));
     }
 }
 

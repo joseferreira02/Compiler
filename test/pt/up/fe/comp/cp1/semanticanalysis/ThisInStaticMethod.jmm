@@ -1,0 +1,10 @@
+class ThisToStaticMethod {
+
+    public static void main(String[] args) {
+        this.foo();
+    }
+
+    public int foo() {
+        return 1;
+    }
+}

@@ -39,11 +39,6 @@ public class JmmSymbolTableBuilder {
 
         reports = new ArrayList<>();
 
-        /*
-        List<String> imports = root.getChildren().stream().filter(IMPORT_DECL::check)
-                .map(node -> node.getObjectAsList("name", String.class).toString())
-                .toList();
-         */
 
         var classDecl = root.getChildren().stream().filter(node -> !IMPORT_DECL.check(node))
                 .findFirst().orElseThrow(null);
@@ -94,7 +89,6 @@ public class JmmSymbolTableBuilder {
 
             map.put(name, params);
         }
-
         return map;
     }
 
@@ -109,7 +103,8 @@ public class JmmSymbolTableBuilder {
                         var symbolNode = varDecl.getChild(0);
                         var varName = symbolNode.get("name");
                         var typeNode = symbolNode.getChild(0);
-                        var varType = convertType(typeNode, imports);
+                        var varType = convertType(typeNode, imports, classDecl);
+
 
                         return new Symbol(varType, varName);
                     })
@@ -147,7 +142,7 @@ public class JmmSymbolTableBuilder {
             var symbolNode = varDecl.getChild(0);
             var fieldName = symbolNode.get("name");
             var fieldTypeNode = symbolNode.getChild(0);
-            var fieldType = convertType(fieldTypeNode,imports);
+            var fieldType = convertType(fieldTypeNode,imports,classDecl);
 
             fields.add(new Symbol(fieldType, fieldName));
         }
@@ -163,29 +158,11 @@ public class JmmSymbolTableBuilder {
         return getType(child);
     }
 
+
     private static Type getType(JmmNode node) {
         String nodeKind = node.getKind();
 
-        /*
-        if ("IntArrayType".equals(nodeKind)) {
-            return new Type(TypeUtils.newIntType().toString(), true);
-        }
-        if ("IntVarArgType".equals(nodeKind)) {
-            return new Type("vararg", true);
-        }
-        if ("BoolType".equals(nodeKind)) {
-            return new Type(TypeUtils.newBoolType().toString(), false);
-        }
-        if ("IntType".equals(nodeKind)) {
-            return new Type(TypeUtils.newIntType().toString(), false);
-        }
-        if ("CustomType".equals(nodeKind)) {
-            return new Type(node.get("val"), false);
-        }
-        if ("StringType".equals(nodeKind)) {
-            return new Type(TypeUtils.newStringType().toString(), false);
-        }
-        */
+
 
         return null;
     }

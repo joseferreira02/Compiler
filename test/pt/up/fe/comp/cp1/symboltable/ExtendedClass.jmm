@@ -1,0 +1,5 @@
+import B;
+
+class ExtendedClass extends B {
+  ExtendedClass v;
+}
