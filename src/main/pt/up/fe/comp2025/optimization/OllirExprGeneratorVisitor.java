@@ -136,14 +136,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         
         String methodName = node.get("name");
         
-        // Determine invocation type (static or virtual)
-        String invokeType;
-        if (isImportedClass(target.getCode())) {
-            invokeType = "invokestatic";
-        } else {
-            invokeType = "invokevirtual";
-        }
-        
         // Process method arguments
         List<OllirExprResult> args = new ArrayList<>();
         for (int i = 1; i < node.getNumChildren(); i++) {
@@ -165,6 +157,24 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 .map(OllirExprResult::getCode)
                 .collect(Collectors.joining(", "));
         
+        // Determine the correct invocation type
+        String invokeType;
+        String targetCode = target.getCode();
+        
+        if (targetCode.toLowerCase().matches("^[a-z]+\\.[a-z].*")) {
+            // If target appears to be a static reference (like io.println)
+            invokeType = "invokestatic";
+        } else if (targetCode.equals("this")) {
+            // Method called on this object
+            invokeType = "invokevirtual";
+        } else if (isImportedStatic(targetCode)) {
+            // Static method on an imported class
+            invokeType = "invokestatic";
+        } else {
+            // Default to virtual call (instance method)
+            invokeType = "invokevirtual";
+        }
+        
         // Generate the method call
         computation.append(code).append(SPACE)
                   .append(ASSIGN).append(ollirReturnType).append(SPACE)
@@ -181,6 +191,18 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                   .append(END_STMT);
         
         return new OllirExprResult(code, computation);
+    }
+    
+    /**
+     * Checks if the given identifier refers to an imported static method
+     */
+    private boolean isImportedStatic(String id) {
+        for (String importName : table.getImports()) {
+            if (importName.contains(id)) {
+                return true;
+            }
+        }
+        return false;
     }
     
     /**

@@ -77,7 +77,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String endLabel = newLabel("endif_");
         
         // Se a condição for falsa, pula para o bloco else
-        code.append("if (!").append(condResult.getCode()).append(") goto ").append(elseLabel).append(END_STMT);
+        code.append("if (").append(condResult.getCode()).append(" ==.bool 0.bool) goto ").append(elseLabel).append(END_STMT);
         
         // Bloco THEN (parte verdadeira)
         if (node.getNumChildren() > 1) {
@@ -119,7 +119,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(condResult.getComputation());
         
         // Se condição == false, sair do loop
-        code.append("if (!").append(condResult.getCode()).append(") goto ").append(endLabel).append(END_STMT);
+        code.append("if (").append(condResult.getCode()).append(" ==.bool 0.bool) goto ").append(endLabel).append(END_STMT);
         
         // Corpo do loop
         if (node.getNumChildren() > 1) {
