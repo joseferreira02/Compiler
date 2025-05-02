@@ -87,6 +87,8 @@ public class TypeUtils {
      * @param expr
      * @return
      */
+
+    //or lazyloading (optional)
     public Type getExprType(JmmNode expr) {
 
 
@@ -95,6 +97,9 @@ public class TypeUtils {
 
 
     public Type getExprType(JmmNode expr, String method) {
+        if (expr.hasAttribute("exprType")){
+            return expr.getObject("exprType", Type.class);
+        }
         switch (Kind.fromString(expr.getKind())){
             case INTEGER_LITERAL:
                 return newIntType();
@@ -155,15 +160,52 @@ public class TypeUtils {
                     throw new RuntimeException("While condition is not boolean: " + whileCond.getName());
                 return newBoolType();
             case BINARY_EXPR:
-                if ("*+-/".contains(expr.get("op"))) {
-                    return new Type("int", false);
+                String op = expr.get("op");
+                // Operações aritméticas retornam int
+                if ("+-*/".contains(op)) {
+                    return newIntType();
                 }
-                else return new Type("int",false);
+                // Operações de comparação retornam boolean
+                else if ("<><=>=".contains(op) || "==".equals(op) || "!=".equals(op)) {
+                    return newBoolType();
+                }
+                // Operações lógicas retornam boolean
+                else if ("&&".equals(op) || "||".equals(op)) {
+                    return newBoolType();
+                }
+                // Caso padrão (desconhecido)
+                return newIntType();
         }
         Type t = new Type("error",false);
         t.putObject("isImported",false);
+        expr.putObject("exprType", t);
         return t;
+    }
 
+    /**
+     * Sets method name attribute in JmmNode.
+     *
+     * @param node
+     * @param methodName
+     */
+    public static void setMethodName(JmmNode node, String methodName) {
+        node.putObject("methodName", methodName);
+    }
+
+    /**
+     * Gets method name from JmmNode attribute.
+     *
+     * @param node
+     * @return
+     */
+    public static String getMethodName(JmmNode node) {
+        // If the method name was already set, return it
+        if (node.hasAttribute("methodName")) {
+            return node.get("methodName");
+        }
+        
+        // Otherwise, return the name attribute
+        return node.get("name");
     }
 
 }
