@@ -8,7 +8,6 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.specs.util.SpecsCheck;
 
 /**
  * Checks if the type of the expression in a return statement is compatible with the method return type.
@@ -34,6 +33,7 @@ public class AssignmentCompatibilityCheck extends AnalysisVisitor {
     private  Void visitNewObjectExpr(JmmNode objectNode, SymbolTable table){
 
         TypeUtils t = new TypeUtils(table);
+        t.setCurrentMethod(this.currentMethod);
 
         Type classType = t.getExprType(objectNode);
 
@@ -56,9 +56,10 @@ public class AssignmentCompatibilityCheck extends AnalysisVisitor {
     private Void visitAssignStmt(JmmNode assignmentNode, SymbolTable table) {
 
         TypeUtils t = new TypeUtils(table);
+        t.setCurrentMethod(this.currentMethod);
 
-        Type variable = t.getExprType(assignmentNode.getChildren().get(0), this.currentMethod);
-        Type value = t.getExprType(assignmentNode.getChildren().get(1), this.currentMethod);
+        Type variable = t.getExprType(assignmentNode.getChildren().get(0));
+        Type value = t.getExprType(assignmentNode.getChildren().get(1));
 
         boolean checkBasicType = variable.equals(value);
         boolean checkImports = Boolean.TRUE.equals(value.getObject("isImported")) || Boolean.TRUE.equals(variable.getObject("isImported"));

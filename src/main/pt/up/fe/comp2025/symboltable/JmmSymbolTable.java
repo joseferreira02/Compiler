@@ -20,6 +20,8 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     private final List<String> imports;
     private final List<Symbol> fields;
 
+    private List<String> packages;
+
     public JmmSymbolTable(String className,
                           List<String> methods,
                           Map<String, Type> returnTypes,
@@ -37,6 +39,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         this.sup = sup;
         this.imports = imports;
         this.fields = fields;
+        this.packages = getPackagesNames(imports);
     }
 
     @Override
@@ -91,9 +94,9 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
 
     public Boolean isClassImported(){
-        if (imports == null) return false;
+        if (packages == null) return false;
         String superVar = this.getSuper();
-        for (String imp : imports) {
+        for (String imp : packages) {
             if (imp.equals(superVar)) {
                 return true;
             }
@@ -101,35 +104,65 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         return false;
     }
 
-     public Type findVariable(String varName , String methodSignature){
+    public List<String> getPackagesNames(List<String> imports) {
+        return imports.stream()
+                .map(importStr -> {
+                    String[] parts = importStr.split("\\.");
+                    return parts[parts.length - 1]; // Get the last part of the package
+                })
+                .toList();
+    }
 
-        if (params.containsKey(methodSignature)) {
-            List<Symbol> paramsList = params.get(methodSignature);
-            for (Symbol s : paramsList) {
-                if (s.getName().equals(varName)) {
-                    return s.getType();
-                }
-            }
-        }
+    //if not local add static attribute
+     public Type findVariable(String varName , String methodSignature) {
 
-        if (locals.containsKey(methodSignature)) {
-            List<Symbol> localsList = locals.get(methodSignature);
-            for (Symbol s : localsList) {
-                if (s.getName().equals(varName)) {
-                    return s.getType();
-                }
-            }
-        }
+         if (params.containsKey(methodSignature)) {
+             List<Symbol> paramsList = params.get(methodSignature);
+             for (Symbol s : paramsList) {
+                 if (s.getName().equals(varName)) {
+                     return s.getType();
+                 }
+             }
+         }
 
-        if(fields != null){
-            for (Symbol s : fields) {
-                if (s.getName().equals(varName)) {
-                    return s.getType();
-                }
-            }
-        }
+         if (locals.containsKey(methodSignature)) {
+             List<Symbol> localsList = locals.get(methodSignature);
+             for (Symbol s : localsList) {
+                 if (s.getName().equals(varName)) {
+                     return s.getType();
+                 }
+             }
+         }
+
+         if (fields != null) {
+             for (Symbol s : fields) {
+                 if (s.getName().equals(varName)) {
+                     return s.getType();
+                 }
+             }
+         }
+
+         //if (className.equals(varName)) {
+    //      return new Type(className, false);}
+
+        //if (import.constains(varName)) {~
+         if(className.equals(varName)){
+                Type t = new Type(className, false);
+                t.putObject("isImported", this.isClassImported());
+                t.putObject("isStatic", true);
+                return t;
+         }
+         //sublist and then check if contains
+         if(packages.contains(varName)){
+             Type t = new Type(varName, false);
+             t.putObject("isImported", true);
+             t.putObject("isStatic", true);
+             return t;
+         }
 
         return  null;
     }
+
+
 
 }

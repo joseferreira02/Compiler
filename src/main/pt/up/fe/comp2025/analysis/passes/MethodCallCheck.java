@@ -9,7 +9,6 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.specs.util.SpecsCheck;
 
 import java.util.List;
 
@@ -54,12 +53,13 @@ public class MethodCallCheck extends AnalysisVisitor {
     private Void visitCallExpr(JmmNode callNode, SymbolTable table) {
 
         TypeUtils t = new TypeUtils(table);
+        t.setCurrentMethod(this.currentMethod);
 
         //size of function being called
         String functionName = callNode.get("name");
         //must check if is imported
         //very bad
-        Type parent = t.getExprType(callNode.getChild(0),currentMethod);
+        Type parent = t.getExprType(callNode.getChild(0));
         boolean imported = (boolean) parent.getObject("isImported");
         if(imported)return null;
 
@@ -95,7 +95,7 @@ public class MethodCallCheck extends AnalysisVisitor {
 
             for(int i = 0; i < lastChildren.size()-1; i++) {
                 Type paramType = params.get(i).getType();
-                Type lastChildType = t.getExprType(lastChildren.get(i), currentMethod);
+                Type lastChildType = t.getExprType(lastChildren.get(i));
                 if (!paramType.equals(lastChildType)) {
                     // Create error report
                     var message = String.format("Method %s does not exist in class %s", "s","s");
@@ -112,7 +112,7 @@ public class MethodCallCheck extends AnalysisVisitor {
             //for the varidic
             for(int i = lastChildren.size()-1; i < lastChildren.size(); i++) {
                 String paramType = params.getLast().getType().getName();
-                String lastChildType = t.getExprType(lastChildren.get(i), currentMethod).getName();
+                String lastChildType = t.getExprType(lastChildren.get(i)).getName();
                 if (!paramType.equals(lastChildType)) {
                     // Create error report
                     var message = String.format("Method %s does not exist in class %s", "s","s");
@@ -130,7 +130,7 @@ public class MethodCallCheck extends AnalysisVisitor {
 
             for (int i = 0; i < lastChildren.size(); i++) {
                 Type paramType = params.get(i).getType();
-                Type lastChildType = t.getExprType(lastChildren.get(i), currentMethod);
+                Type lastChildType = t.getExprType(lastChildren.get(i));
                 if (!paramType.equals(lastChildType)) {
                     // Create error report
                     var message = String.format("Method %s does not exist in class %s", "s", "s");

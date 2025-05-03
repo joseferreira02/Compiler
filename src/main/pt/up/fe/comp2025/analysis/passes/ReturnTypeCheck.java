@@ -8,7 +8,6 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.specs.util.SpecsCheck;
 
 /**
  * Checks if the type of the expression in a return statement is compatible with the method return type.
@@ -33,8 +32,9 @@ public class ReturnTypeCheck extends AnalysisVisitor {
     private Void visitReturnStmt(JmmNode returnNode, SymbolTable table) {
 
         TypeUtils t = new TypeUtils(table);
+        t.setCurrentMethod(this.currentMethod);
 
-        Type returnType = t.getExprType(returnNode.getChild(0),currentMethod);
+        Type returnType = t.getExprType(returnNode.getChild(0));
         Type methodReturnType = table.getReturnType(currentMethod);
 
         if(returnType.equals(methodReturnType))return null;

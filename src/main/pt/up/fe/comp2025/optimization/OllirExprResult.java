@@ -8,8 +8,8 @@ public class OllirExprResult {
     private final String code;
 
     public OllirExprResult(String code, String computation) {
-        this.code = code;
-        this.computation = computation;
+        this.code = code; //t1 (ref)
+        this.computation = computation; // Result of T1 "t0=3;t1=t0+4"
     }
 
     public OllirExprResult(String code) {

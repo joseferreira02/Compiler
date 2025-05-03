@@ -8,7 +8,6 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.specs.util.SpecsCheck;
 
 /**
  * Checks if the type of the expression in a return statement is compatible with the method return type.
@@ -34,7 +33,8 @@ public class ConditionTypeCheck extends AnalysisVisitor {
     private Void visitIfStmt(JmmNode ifNode, SymbolTable table) {
 
         TypeUtils t = new TypeUtils(table);
-        Type cond = t.getExprType(ifNode.getChild(0), currentMethod);
+        t.setCurrentMethod(this.currentMethod);
+        Type cond = t.getExprType(ifNode.getChild(0));
         if (!"boolean".equals(cond.getName())) {
             var message = String.format("If condition is not boolean: %s", cond.getName());
             addReport(Report.newError(
@@ -50,7 +50,8 @@ public class ConditionTypeCheck extends AnalysisVisitor {
 
     private Void visitWhileStmt(JmmNode whileNode, SymbolTable table) {
         TypeUtils t = new TypeUtils(table);
-        Type cond = t.getExprType(whileNode.getChild(0), currentMethod);
+        t.setCurrentMethod(this.currentMethod);
+        Type cond = t.getExprType(whileNode.getChild(0));
         if (!"boolean".equals(cond.getName())) {
             var message = String.format("While condition is not boolean: %s", cond.getName());
             addReport(Report.newError(

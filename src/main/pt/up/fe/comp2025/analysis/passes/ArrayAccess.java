@@ -8,7 +8,6 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.specs.util.SpecsCheck;
 
 /**
  * Checks if the type of the expression in a return statement is compatible with the method return type.
@@ -34,9 +33,10 @@ public class ArrayAccess extends AnalysisVisitor {
 
     private  Void visitArrayAccessExpr(JmmNode arrayAccessNode, SymbolTable table){
         TypeUtils t = new TypeUtils(table);
+        t.setCurrentMethod(this.currentMethod);
 
-        Type array = t.getExprType(arrayAccessNode.getChild(0), this.currentMethod);
-        Type access = t.getExprType(arrayAccessNode.getChild(1),currentMethod);
+        Type array = t.getExprType(arrayAccessNode.getChild(0));
+        Type access = t.getExprType(arrayAccessNode.getChild(1));
 
         Boolean cond = true;
 
@@ -63,11 +63,13 @@ public class ArrayAccess extends AnalysisVisitor {
 
     private Void visitArrayExpr(JmmNode arrayNode , SymbolTable table){
         TypeUtils t = new TypeUtils(table);
+        t.setCurrentMethod(this.currentMethod);
 
-        Type parent = t.getExprType(arrayNode.getParent());
+        Type parent = t.getExprType(arrayNode.getChild(0));
+
 
         for(JmmNode child : arrayNode.getChildren()){
-            Type childType = t.getExprType(child,this.currentMethod);
+            Type childType = t.getExprType(child);
             if(!parent.equals(childType) && !Boolean.TRUE.equals(childType.getObject("isImported"))){
                 // Create error report
                 var message = String.format("Operation %s is impossible", "arrayNodeOp");

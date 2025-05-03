@@ -32,13 +32,14 @@ public class BinaryExprError extends AnalysisVisitor {
     private Void visitBinary(JmmNode binaryNode, SymbolTable table) {
 
         TypeUtils t = new TypeUtils(table);
+        t.setCurrentMethod(this.currentMethod);
 
         var binaryNodeOp = binaryNode.get("op");
 
         // Check if exists a parameter or variable declaration with the same name as the variable reference
-        Type left = t.getExprType(binaryNode.getChildren().get(0), this.currentMethod);
-        Type right = t.getExprType(binaryNode.getChildren().get(1), this.currentMethod);
-        Type opType = t.getExprType(binaryNode, this.currentMethod);
+        Type left = t.getExprType(binaryNode.getChildren().get(0));
+        Type right = t.getExprType(binaryNode.getChildren().get(1));
+        Type opType = t.getExprType(binaryNode);
 
         Boolean leftOp = Boolean.TRUE.equals(left.getObject("isImported")) || left.equals(opType);
         Boolean rightOp = Boolean.TRUE.equals(right.getObject("isImported")) || right.equals(opType);

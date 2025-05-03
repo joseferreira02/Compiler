@@ -7,6 +7,7 @@ import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
+
 import pt.up.fe.specs.util.SpecsCheck;
 
 import java.util.ArrayList;
@@ -15,7 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
-import static pt.up.fe.comp2025.ast.TypeUtils.convertType;
+
+
 
 public class JmmSymbolTableBuilder {
 
@@ -25,6 +27,11 @@ public class JmmSymbolTableBuilder {
     public List<Report> getReports() {
         return reports;
     }
+
+    //Simpler_Imports
+    private String className;
+    private String classSuper;
+    private List<String> packages;
 
     private static Report newError(JmmNode node, String message) {
         return Report.newError(
@@ -46,24 +53,27 @@ public class JmmSymbolTableBuilder {
 
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
-        var imports = buildImports(root);
-        var methods = buildMethods(classDecl);
-        var returnTypes = buildReturnTypes(classDecl,imports);
-        var params = buildParams(classDecl,imports);
-        var locals = buildLocals(classDecl,imports);
         var sup = buildSuper(classDecl);
-        var fields = buildFields(classDecl,imports);
+        var imports = buildImports(root);
+        this.packages = getPackagesNames(imports);
+        this.className = className;
+        this.classSuper = sup;
+        var methods = buildMethods(classDecl);
+        var returnTypes = buildReturnTypes(classDecl);
+        var params = buildParams(classDecl);
+        var locals = buildLocals(classDecl);
+        var fields = buildFields(classDecl);
 
         return new JmmSymbolTable(className, methods, returnTypes, params, locals, sup, imports, fields);
     }
 
 
-    private Map<String, Type> buildReturnTypes(JmmNode classDecl, List<String> imports) {
+    private Map<String, Type> buildReturnTypes(JmmNode classDecl) {
         Map<String, Type> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            map.put(name, convertType(method.getChild(0),imports));
+            map.put(name, getType(method.getChild(0)));
         }
 
         return map;
@@ -76,7 +86,7 @@ public class JmmSymbolTableBuilder {
     }
 
 
-    private Map<String, List<Symbol>> buildParams(JmmNode classDecl, List<String> imports) {
+    private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
         Map<String, List<Symbol>> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
@@ -84,7 +94,7 @@ public class JmmSymbolTableBuilder {
 
             var params = method.getChildren(PARAM).stream()
                     // TODO: When you support new types, this code has to be updated
-                    .map(param -> new Symbol(convertType((JmmNode) param.getChild(0),imports), param.get("name")))
+                    .map(param -> new Symbol(getType((JmmNode) param.getChild(0)), param.get("name")))
                     .toList();
 
             map.put(name, params);
@@ -92,7 +102,7 @@ public class JmmSymbolTableBuilder {
         return map;
     }
 
-    private Map<String, List<Symbol>> buildLocals(JmmNode classDecl, List<String> imports) {
+    private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
 
         var map = new HashMap<String, List<Symbol>>();
 
@@ -103,7 +113,7 @@ public class JmmSymbolTableBuilder {
                         var symbolNode = varDecl.getChild(0);
                         var varName = symbolNode.get("name");
                         var typeNode = symbolNode.getChild(0);
-                        var varType = convertType(typeNode, imports, classDecl);
+                        var varType = getType(typeNode);
 
 
                         return new Symbol(varType, varName);
@@ -135,21 +145,21 @@ public class JmmSymbolTableBuilder {
         return null;
     }
 
-    private List<Symbol> buildFields(JmmNode classDecl, List<String> imports) {
+    private List<Symbol> buildFields(JmmNode classDecl) {
         List<Symbol> fields = new ArrayList<>();
 
         for (var varDecl : classDecl.getChildren(VAR_DECL)){
             var symbolNode = varDecl.getChild(0);
             var fieldName = symbolNode.get("name");
             var fieldTypeNode = symbolNode.getChild(0);
-            var fieldType = convertType(fieldTypeNode,imports,classDecl);
+            var fieldType = getType(fieldTypeNode);
 
             fields.add(new Symbol(fieldType, fieldName));
         }
         return fields;
     }
 
-    private static Type getReturnType(JmmNode node) {
+    private  Type getReturnType(JmmNode node) {
         SpecsCheck.checkArgument(METHOD_DECL.check(node), () -> "Expected a method declaration: " + node);
         if (node.getNumChildren() == 0){
             return new Type("void", false);
@@ -159,12 +169,30 @@ public class JmmSymbolTableBuilder {
     }
 
 
-    private static Type getType(JmmNode node) {
-        String nodeKind = node.getKind();
+    private  Type getType(JmmNode typeNode) {
+        String name = typeNode.get("name");
+        boolean isArray = Boolean.parseBoolean(typeNode.getOptional("isArray").orElse("false"));
+        boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false"));
+
+        boolean isImported = this.className.equals(name) && this.classSuper != null
+                ? packages.contains(this.classSuper)
+                : packages.contains(name);
 
 
+        Type type = new Type(name, isArray);
+        type.putObject("isVariadic", isVariadic);
+        type.putObject("isImported", isImported);
+        return type;
 
-        return null;
+    }
+
+    public List<String> getPackagesNames(List<String> imports) {
+        return imports.stream()
+                .map(importStr -> {
+                    String[] parts = importStr.split("\\.");
+                    return parts[parts.length - 1]; // Get the last part of the package
+                })
+                .toList();
     }
 
 

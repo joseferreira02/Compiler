@@ -212,5 +212,13 @@ public class SymbolTableTest {
         Assert.assertEquals("B", st.getSuper());
         Assert.assertEquals("V should be considered Imported",true, st.getFields().get(0).getType().getObject("isImported"));
     }
+
+    @Test
+    public void VarPackages(){
+        var semantics = test("symboltable/CustomImports.jmm", false);
+        var st = semantics.getSymbolTable();
+        var fields = st.getFields();
+        assertEquals("random should be imported", true, fields.get(0).getType().getObject("isImported"));
+    }
 }
 

@@ -46,7 +46,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
             reports.forEach(System.out::println);
         }
 
-        //printTree(rootNode,0);
+        printTree(rootNode,0);
         return new JmmSemanticsResult(parserResult, table, reports);
     }
 
