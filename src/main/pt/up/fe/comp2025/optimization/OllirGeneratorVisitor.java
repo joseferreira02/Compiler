@@ -56,83 +56,90 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         setDefaultVisit(this::defaultVisit);
     }
-    
+
     // Contador para rótulos únicos
     private int labelCounter = 0;
-    
+
     private String newLabel(String prefix) {
         return prefix + (labelCounter++);
     }
-    
+
     private String visitIfStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
-        
+
         // Obtém a expressão de condição
         JmmNode conditionNode = node.getChild(0);
         var condResult = exprVisitor.visit(conditionNode);
         code.append(condResult.getComputation());
-        
+
         // Cria rótulos únicos para os blocos then, else e end
         String elseLabel = newLabel("else_");
         String endLabel = newLabel("endif_");
-        
+
         // Se a condição for falsa, pula para o bloco else
-        code.append("if (").append(condResult.getCode()).append(" ==.bool 0.bool) goto ").append(elseLabel).append(END_STMT);
-        
+        if (condResult.getCode() != null && !condResult.getCode().isEmpty()) {
+            code.append("if (").append(condResult.getCode()).append(" ==.bool 0.bool) goto ")
+                    .append(elseLabel).append(END_STMT);
+        } else {
+            // Fallback para condições faltando
+            code.append("if (0.bool ==.bool 0.bool) goto ")
+                    .append(elseLabel).append(END_STMT);
+        }
+
         // Bloco THEN (parte verdadeira)
         if (node.getNumChildren() > 1) {
             JmmNode thenNode = node.getChild(1);
             code.append(visit(thenNode));
         }
-        
+
         // Pula o bloco else ao final do bloco then
         code.append("goto ").append(endLabel).append(END_STMT);
-        
+
         // Rótulo ELSE
         code.append(elseLabel).append(":" + NL);
-        
+
         // Bloco ELSE (parte falsa)
         if (node.getNumChildren() > 2) {
             JmmNode elseNode = node.getChild(2);
             code.append(visit(elseNode));
         }
-        
+
         // Rótulo END
         code.append(endLabel).append(":" + NL);
-        
+
         return code.toString();
     }
 
     private String visitWhileStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
-        
+
         // Cria rótulos para o loop
         String condLabel = newLabel("loop_cond_");
         String endLabel = newLabel("loop_end_");
-        
+
         // Rótulo para a condição do loop
         code.append(condLabel).append(":" + NL);
-        
+
         // Obtém a expressão de condição
         JmmNode conditionNode = node.getChild(0);
         var condResult = exprVisitor.visit(conditionNode);
         code.append(condResult.getComputation());
-        
+
         // Se condição == false, sair do loop
         code.append("if (").append(condResult.getCode()).append(" ==.bool 0.bool) goto ").append(endLabel).append(END_STMT);
-        
+
         // Corpo do loop
         if (node.getNumChildren() > 1) {
             JmmNode bodyNode = node.getChild(1);
             code.append(visit(bodyNode));
         }
-        
+
         // Voltar para verificar a condição novamente
         code.append("goto ").append(condLabel).append(END_STMT);
-        
+
         // Rótulo para o fim do loop
         code.append(endLabel).append(":" + NL);
-        
+
         return code.toString();
     }
 
@@ -169,13 +176,13 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
-    
+
     /**
      * Lida com atribuições a elementos de array: array[index] = value
      */
     private String visitArrayAssignment(JmmNode node) {
         StringBuilder code = new StringBuilder();
-        
+
         // Nó de acesso ao array no lado esquerdo
         JmmNode arrayAccessNode = node.getChild(0);
         // Array
@@ -184,32 +191,32 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         JmmNode indexNode = arrayAccessNode.getChild(1);
         // Valor a ser atribuído
         JmmNode valueNode = node.getChild(1);
-        
+
         // Visitar cada componente para obter a expressão OLLIR
         var arrayResult = exprVisitor.visit(arrayNode);
         var indexResult = exprVisitor.visit(indexNode);
         var valueResult = exprVisitor.visit(valueNode);
-        
+
         // Adicionar o código de computação de cada componente
         code.append(arrayResult.getComputation());
         code.append(indexResult.getComputation());
         code.append(valueResult.getComputation());
-        
+
         // Determinar o tipo do elemento (que deve ser o mesmo do valor)
         Type elementType = types.getExprType(valueNode);
         String typeString = ollirTypes.toOllirType(elementType);
-        
+
         // Construir a atribuição para o elemento do array
         code.append(arrayResult.getCode())
-            .append("[").append(indexResult.getCode()).append("]")
-            .append(typeString)
-            .append(SPACE)
-            .append(ASSIGN)
-            .append(typeString)
-            .append(SPACE)
-            .append(valueResult.getCode())
-            .append(END_STMT);
-            
+                .append("[").append(indexResult.getCode()).append("]")
+                .append(typeString)
+                .append(SPACE)
+                .append(ASSIGN)
+                .append(typeString)
+                .append(SPACE)
+                .append(valueResult.getCode())
+                .append(END_STMT);
+
         return code.toString();
     }
 
@@ -283,21 +290,21 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(NL);
         code.append(table.getClassName());
-        
+
         // Adicionar a superclasse se existir
         String superClass = table.getSuper();
         if (superClass != null && !superClass.isEmpty()) {
             code.append(" extends ").append(superClass);
         }
-        
+
         code.append(L_BRACKET);
-        
+
         // Adicionar campos da classe
         for (var field : table.getFields()) {
             String fieldType = ollirTypes.toOllirType(field.getType());
             code.append(".field private ").append(field.getName()).append(fieldType).append(END_STMT);
         }
-        
+
         code.append(NL);
         code.append(NL);
 
