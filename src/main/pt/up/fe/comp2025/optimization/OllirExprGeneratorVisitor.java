@@ -6,6 +6,10 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.PreorderJmmVisitor;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import static pt.up.fe.comp2025.ast.Kind.*;
 
 /**
@@ -35,10 +39,15 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(VAR_REF_EXPR, this::visitVarRef);
         addVisit(BINARY_EXPR, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
+        addVisit(BOOLEAN_LITERAL, this::visitBoolean);
+        addVisit(CALL_EXPR, this::visitCallExpr);
+        addVisit(NEW_ARRAY_EXPR, this::visitNewArrayExpr);
+        addVisit(ARRAY_ACCESS_EXPR, this::visitArrayAccessExpr);
+        // Removendo a referência a ARRAY_LENGTH que não existe no enum Kind
+        // O método visitArrayLength será usado por outra parte do código se necessário
 
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
-
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
         var intType = TypeUtils.newIntType();
@@ -47,9 +56,15 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return new OllirExprResult(code);
     }
 
+    private OllirExprResult visitBoolean(JmmNode node, Void unused) {
+        var boolType = TypeUtils.newBoolType();
+        String ollirBoolType = ollirTypes.toOllirType(boolType);
+        String value = node.get("value").equals("true") ? "1" : "0";
+        return new OllirExprResult(value + ollirBoolType);
+    }
+
 
     private OllirExprResult visitBinExpr(JmmNode node, Void unused) {
-
         var lhs = visit(node.getChild(0));
         var rhs = visit(node.getChild(1));
 
@@ -68,13 +83,34 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 .append(ASSIGN).append(resOllirType).append(SPACE)
                 .append(lhs.getCode()).append(SPACE);
 
-        Type type = types.getExprType(node);
-        computation.append(node.get("op")).append(ollirTypes.toOllirType(type)).append(SPACE)
+        // Map operator to OLLIR format
+        String operator = mapOperator(node.get("op"));
+        computation.append(operator).append(ollirTypes.toOllirType(resType)).append(SPACE)
                 .append(rhs.getCode()).append(END_STMT);
 
         return new OllirExprResult(code, computation);
     }
-
+    
+    /**
+     * Maps Java operators to their OLLIR representations
+     */
+    private String mapOperator(String op) {
+        return switch (op) {
+            case "+" -> "+";
+            case "-" -> "-";
+            case "*" -> "*";
+            case "/" -> "/";
+            case "&&" -> "&&";
+            case "||" -> "||";
+            case "<" -> "<";
+            case ">" -> ">";
+            case ">=" -> ">=";
+            case "<=" -> "<=";
+            case "==" -> "==";
+            case "!=" -> "!=";
+            default -> op;
+        };
+    }
 
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
 
@@ -85,6 +121,195 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String code = id + ollirType;
 
         return new OllirExprResult(code);
+    }
+
+    /**
+     * Handles method call expressions: obj.method(args)
+     */
+    private OllirExprResult visitCallExpr(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+        
+        // Process the target object
+        JmmNode targetNode = node.getChild(0);
+        OllirExprResult target = visit(targetNode);
+        computation.append(target.getComputation());
+        
+        String methodName = node.get("name");
+        
+        // Process method arguments
+        List<OllirExprResult> args = new ArrayList<>();
+        for (int i = 1; i < node.getNumChildren(); i++) {
+            OllirExprResult arg = visit(node.getChild(i));
+            computation.append(arg.getComputation());
+            args.add(arg);
+        }
+        
+        // Determine method return type
+        Type returnType = types.getExprType(node);
+        String ollirReturnType = ollirTypes.toOllirType(returnType);
+        
+        // Create temporary variable to hold the result
+        String tempVar = ollirTypes.nextTemp();
+        String code = tempVar + ollirReturnType;
+        
+        // Build argument list
+        String argsStr = args.stream()
+                .map(OllirExprResult::getCode)
+                .collect(Collectors.joining(", "));
+        
+        // Determine the correct invocation type
+        String invokeType;
+        String targetCode = target.getCode();
+        
+        if (targetCode.toLowerCase().matches("^[a-z]+\\.[a-z].*")) {
+            // If target appears to be a static reference (like io.println)
+            invokeType = "invokestatic";
+        } else if (targetCode.equals("this")) {
+            // Method called on this object
+            invokeType = "invokevirtual";
+        } else if (isImportedStatic(targetCode)) {
+            // Static method on an imported class
+            invokeType = "invokestatic";
+        } else {
+            // Default to virtual call (instance method)
+            invokeType = "invokevirtual";
+        }
+        
+        // Generate the method call
+        computation.append(code).append(SPACE)
+                  .append(ASSIGN).append(ollirReturnType).append(SPACE)
+                  .append(invokeType).append("(")
+                  .append(target.getCode()).append(", \"")
+                  .append(methodName).append("\"");
+        
+        // Add arguments if any
+        if (!args.isEmpty()) {
+            computation.append(", ").append(argsStr);
+        }
+        
+        computation.append(")").append(ollirReturnType)
+                  .append(END_STMT);
+        
+        return new OllirExprResult(code, computation);
+    }
+    
+    /**
+     * Checks if the given identifier refers to an imported static method
+     */
+    private boolean isImportedStatic(String id) {
+        for (String importName : table.getImports()) {
+            if (importName.contains(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    /**
+     * Handles array creation expressions: new int[size]
+     */
+    private OllirExprResult visitNewArrayExpr(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+        
+        // Process the size expression
+        JmmNode sizeNode = node.getChild(0);
+        OllirExprResult sizeExpr = visit(sizeNode);
+        computation.append(sizeExpr.getComputation());
+        
+        // Create an array type for the result
+        Type arrayType = TypeUtils.newArrayType();
+        String ollirArrayType = ollirTypes.toOllirType(arrayType);
+        
+        // Create a temporary variable to hold the new array
+        String tempVar = ollirTypes.nextTemp();
+        String code = tempVar + ollirArrayType;
+        
+        // Generate the array creation
+        computation.append(code).append(SPACE)
+                  .append(ASSIGN).append(ollirArrayType).append(SPACE)
+                  .append("new(array, ").append(sizeExpr.getCode()).append(")")
+                  .append(ollirArrayType)
+                  .append(END_STMT);
+        
+        return new OllirExprResult(code, computation);
+    }
+    
+    /**
+     * Handles array access expressions: array[index]
+     */
+    private OllirExprResult visitArrayAccessExpr(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+        
+        // Process the array and index expressions
+        JmmNode arrayNode = node.getChild(0);
+        JmmNode indexNode = node.getChild(1);
+        
+        OllirExprResult arrayExpr = visit(arrayNode);
+        OllirExprResult indexExpr = visit(indexNode);
+        
+        computation.append(arrayExpr.getComputation());
+        computation.append(indexExpr.getComputation());
+        
+        // Determine the element type (should be the base type of the array)
+        Type elementType = types.getExprType(node);
+        String ollirElementType = ollirTypes.toOllirType(elementType);
+        
+        // Create a temporary variable for the result
+        String tempVar = ollirTypes.nextTemp();
+        String code = tempVar + ollirElementType;
+        
+        // Generate the array access code
+        computation.append(code).append(SPACE)
+                  .append(ASSIGN).append(ollirElementType).append(SPACE)
+                  .append(arrayExpr.getCode()).append("[")
+                  .append(indexExpr.getCode()).append("]")
+                  .append(ollirElementType)
+                  .append(END_STMT);
+        
+        return new OllirExprResult(code, computation);
+    }
+    
+    /**
+     * Lida com expressões de obtenção do comprimento de um array: array.length
+     */
+    private OllirExprResult visitArrayLength(JmmNode node, Void unused) {
+        StringBuilder computation = new StringBuilder();
+        
+        // Processa a expressão do array
+        JmmNode arrayNode = node.getChild(0);
+        OllirExprResult arrayResult = visit(arrayNode);
+        computation.append(arrayResult.getComputation());
+        
+        // O tipo de retorno da operação length é sempre um inteiro
+        Type intType = TypeUtils.newIntType();
+        String ollirIntType = ollirTypes.toOllirType(intType);
+        
+        // Cria uma variável temporária para armazenar o resultado
+        String tempVar = ollirTypes.nextTemp();
+        String code = tempVar + ollirIntType;
+        
+        // Gera o código para a operação de comprimento do array
+        computation.append(code).append(SPACE)
+                  .append(ASSIGN).append(ollirIntType).append(SPACE)
+                  .append("arraylength(").append(arrayResult.getCode()).append(")")
+                  .append(ollirIntType).append(END_STMT);
+        
+        return new OllirExprResult(code, computation);
+    }
+    
+    /**
+     * Checks if the given code refers to an imported class
+     */
+    private boolean isImportedClass(String code) {
+        // Check against the list of imports from the symbol table
+        for (String importName : table.getImports()) {
+            // Remove brackets from import name (e.g., "[io]" -> "io")
+            String cleanImportName = importName.replaceAll("[\\[\\]]", "");
+            if (code.equals(cleanImportName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -102,5 +327,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         return OllirExprResult.EMPTY;
     }
+
+
 
 }
