@@ -41,30 +41,29 @@ public class OptUtils {
     public String toOllirType(JmmNode typeNode) {
 
         TYPE.checkOrThrow(typeNode);
-        //check if array to store the type
+//check if array to store the type
         return toOllirType(types.convertType(typeNode));
     }
 
     public String toOllirType(Type type) {
+        String baseType = toOllirType(type.getName());
 
-        String result = "";
+        if (type.isArray()) {
+            return ".array" + baseType;
+        }
 
-        if(type == null){return "empty";}
-
-        if (type.isArray()) {result += "Array";}
-
-        
-       return result + toOllirType(type.getName());
+        return baseType;
     }
 
     private String toOllirType(String typeName) {
 
-        String type = "." + switch (typeName) {
-            case "int" -> "i32";
-            case "boolean" -> "bool";
-            case "String" -> "String";
-            case "void" -> "V";
-            default -> "ssssss"; //nome da classe
+        String type = switch (typeName) {
+            case "int" -> ".i32";
+            case "boolean" -> ".bool";
+            case "String" -> ".String";
+            case "void" -> ".V";
+            //default -> throw new NotImplementedException(typeName);
+            default -> "";
         };
 
         return type;
