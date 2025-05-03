@@ -41,7 +41,6 @@ public class OptUtils {
     public String toOllirType(JmmNode typeNode) {
 
         TYPE.checkOrThrow(typeNode);
-//check if array to store the type
         return toOllirType(types.convertType(typeNode));
     }
 
@@ -62,7 +61,6 @@ public class OptUtils {
             case "boolean" -> ".bool";
             case "String" -> ".String";
             case "void" -> ".V";
-            //default -> throw new NotImplementedException(typeName);
             default -> "";
         };
 

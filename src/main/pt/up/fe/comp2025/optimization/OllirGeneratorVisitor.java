@@ -145,6 +145,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             return visitArrayAssignment(node);
         }
 
+
+
         var rhs = exprVisitor.visit(node.getChild(1));
 
         StringBuilder code = new StringBuilder();
@@ -258,6 +260,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitMethodDecl(JmmNode node, Void unused) {
+
+        String currentMethod = node.get("name");
+        types.setCurrentMethod(currentMethod);
+        exprVisitor.setTypesMethod(currentMethod);
+
         StringBuilder code = new StringBuilder(".method ");
 
         boolean isPublic = node.getBoolean("isPublic", false);
@@ -275,15 +282,13 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         // params
 
-        /*
+
         List<JmmNode> params = node.getChildren(PARAM);
         String paramsCode = params.stream()
                 .map(this::visit)
                 .collect(Collectors.joining(", "));
         code.append("(" + paramsCode + ")");
-        */
-        var paramsCode = visit(node.getChild(1));
-        code.append("(" + paramsCode + ")");
+
 
 
 
@@ -365,7 +370,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitExprStmt(JmmNode node, Void unused) {
-        var expr = exprVisitor.visit(node.getChild(0));
+        var expr = exprVisitor.visit(node);
         return expr.getComputation() + expr.getCode() + END_STMT;
     }
 
