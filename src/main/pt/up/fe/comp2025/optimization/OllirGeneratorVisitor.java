@@ -53,10 +53,13 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(EXPR, this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmt);
         addVisit(WHILE_STMT, this::visitWhileStmt);
+        addVisit(VAR_DECL,this::visitVarDecl);
 
         setDefaultVisit(this::defaultVisit);
     }
-    
+
+
+
     // Contador para rótulos únicos
     private int labelCounter = 0;
     
@@ -237,6 +240,22 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return "import " + String.join(".", name) + END_STMT;
     }
 
+    private String visitVarDecl(JmmNode jmmNode, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+
+        var typeNode = jmmNode.getChild(0);
+        var typeCode = ollirTypes.toOllirType(typeNode);
+
+        // id
+        var id = jmmNode.get("name");
+
+        code.append(id).append(typeCode).append(END_STMT);
+
+        return code.toString();
+    }
+
+
 
     private String visitMethodDecl(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder(".method ");
@@ -251,16 +270,26 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var name = node.get("name");
         code.append(name);
 
+        //invokestatic or virtual ?
+
+
         // params
+
+        /*
         List<JmmNode> params = node.getChildren(PARAM);
         String paramsCode = params.stream()
                 .map(this::visit)
                 .collect(Collectors.joining(", "));
         code.append("(" + paramsCode + ")");
+        */
+        var paramsCode = visit(node.getChild(1));
+        code.append("(" + paramsCode + ")");
+
+
 
         // type de retorno
         var returnTypeNode = node.getChild(0);
-        var retType = ollirTypes.toOllirType(TypeUtils.convertType(returnTypeNode));
+        var retType = ollirTypes.toOllirType(returnTypeNode);
         code.append(retType);
         code.append(L_BRACKET);
 

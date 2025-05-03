@@ -58,16 +58,26 @@ public class TypeUtils {
 
 
     //converts a node with kind = "type" (name off the rule in grammar)  into an instance of table.type
-    public static Type convertType(JmmNode typeNode) {
+    public  Type convertType(JmmNode typeNode) {
 
-        String name = typeNode.get("name"); // Get the type name (e.g., "int", "boolean")
-        boolean isArray = Boolean.parseBoolean(typeNode.getOptional("isArray").orElse("false")); // Check if it's an array
-        boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false")); // Check if it's an variadic
+        List<String> packages = table.getImports();
+        String classSuper = table.getSuper();
+        String className = table.getClassName();
 
-        Type temp = new Type(name, isArray);
-        temp.putObject("isVariadic",isVariadic);
-        temp.putObject("isImported", false);
-        return temp;
+        String name = typeNode.get("name");
+        boolean isArray = Boolean.parseBoolean(typeNode.getOptional("isArray").orElse("false"));
+        boolean isVariadic = Boolean.parseBoolean(typeNode.getOptional("isVariadic").orElse("false"));
+
+
+        boolean isImported = className.equals(name) && classSuper != null
+                ? packages.contains(classSuper)
+                : packages.contains(name);
+
+
+        Type type = new Type(name, isArray);
+        type.putObject("isVariadic", isVariadic);
+        type.putObject("isImported", isImported);
+        return type;
 
     }
 

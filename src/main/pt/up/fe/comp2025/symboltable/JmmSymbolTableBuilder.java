@@ -110,7 +110,7 @@ public class JmmSymbolTableBuilder {
             var name = method.get("name");
             var locals = method.getChildren(VAR_DECL).stream()
                     .map(varDecl -> {
-                        var symbolNode = varDecl.getChild(0);
+                        var symbolNode = varDecl;
                         var varName = symbolNode.get("name");
                         var typeNode = symbolNode.getChild(0);
                         var varType = getType(typeNode);
@@ -149,7 +149,7 @@ public class JmmSymbolTableBuilder {
         List<Symbol> fields = new ArrayList<>();
 
         for (var varDecl : classDecl.getChildren(VAR_DECL)){
-            var symbolNode = varDecl.getChild(0);
+            var symbolNode = varDecl;
             var fieldName = symbolNode.get("name");
             var fieldTypeNode = symbolNode.getChild(0);
             var fieldType = getType(fieldTypeNode);

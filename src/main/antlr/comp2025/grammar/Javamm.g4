@@ -102,7 +102,7 @@ methodDecl locals[boolean isPublic= false, boolean isStatic= false]
     ;
 
 varDecl
-    : param SEMI
+    : type name=ID SEMI
     ;
 
 stmt

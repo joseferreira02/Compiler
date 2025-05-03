@@ -163,6 +163,10 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         return  null;
     }
 
+    public List<String> getPackages() {
+        return this.packages;
+    }
+
 
 
 }
