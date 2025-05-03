@@ -217,7 +217,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         computation.append(sizeExpr.getComputation());
         
         // Create an array type for the result
-        Type arrayType = TypeUtils.newArrayType();
+        Type arrayType = TypeUtils.newArrayType("int");
         String ollirArrayType = ollirTypes.toOllirType(arrayType);
         
         // Create a temporary variable to hold the new array

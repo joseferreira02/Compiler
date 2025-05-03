@@ -50,6 +50,11 @@ public class TypeUtils {
         return t;
     }
 
+    public static Type newCustomType(String varType, boolean isArray,boolean isImported) {
+        Type t = new Type(varType, isArray);
+        t.putObject("isImported", isImported);
+        return t;
+    }
 
 
     //converts a node with kind = "type" (name off the rule in grammar)  into an instance of table.type
@@ -97,7 +102,7 @@ public class TypeUtils {
                 return table.findVariable(expr.get("name"), this.currentMethod);
 
             case ARRAY_EXPR:
-                Type temp = convertExprType(expr.getChild(0));
+                Type temp = getExprType(expr.getChild(0));
                 return newArrayType(temp.getName());
 
             case NEW_ARRAY_EXPR:
@@ -105,8 +110,11 @@ public class TypeUtils {
                 return newArrayType("int");
 
             case ARRAY_ACCESS_EXPR:
-                //elemnentTypeVar
-                return convertExprType(expr.getChild(0));
+
+                Type arrayType = getExprType(expr.getChild(0));
+                return newCustomType(arrayType.getName(),false, (boolean) arrayType.getObject("isImported"));
+
+
 
             case NEW_OBJECT_EXPR:
 
@@ -125,7 +133,7 @@ public class TypeUtils {
             case CALL_EXPR:
                 Type classType = Kind.fromString(expr.getChild(0).getKind()) == Kind.THIS_EXPR
                         ? newClassType()
-                        : convertExprType(expr.getChild(0));
+                        : getExprType(expr.getChild(0));
 
                 if (classType.getName().equals(table.getClassName())) {
                     Type t = table.getReturnType(expr.get("name"));
@@ -140,22 +148,22 @@ public class TypeUtils {
                 return null;
 
             case GROUPING:
-                return convertExprType(expr.getChild(0));
+                return getExprType(expr.getChild(0));
             case IF_STMT:
-                Type cond = convertExprType(expr.getChild(0));
+                Type cond = getExprType(expr.getChild(0));
                 if (!"boolean".equals(cond.getName()))
                     throw new RuntimeException("If condition is not boolean: " + cond.getName());
                 return newBoolType();
             case IF_CLAUSE:
-                return convertExprType(expr.getChild(0));
+                return getExprType(expr.getChild(0));
             case WHILE_STMT:
-                Type whileCond = convertExprType(expr.getChild(0));
+                Type whileCond = getExprType(expr.getChild(0));
                 if (!"boolean".equals(whileCond.getName()))
                     throw new RuntimeException("While condition is not boolean: " + whileCond.getName());
                 return newBoolType();
 
             case THIS_EXPR:
-                return convertExprType(expr.getParent());
+                return getExprType(expr.getParent());
 
             case BINARY_EXPR:
                 if ("*+-/".contains(expr.get("op"))) {
