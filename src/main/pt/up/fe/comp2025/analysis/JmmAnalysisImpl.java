@@ -33,6 +33,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
     @Override
     public JmmSemanticsResult buildSymbolTable(JmmParserResult parserResult) {
         JmmNode rootNode = parserResult.getRootNode();
+        printTree(rootNode,0);
 
         var symbolTableBuilder = new JmmSymbolTableBuilder();
         SymbolTable table = symbolTableBuilder.build(rootNode);
@@ -46,7 +47,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
             reports.forEach(System.out::println);
         }
 
-        printTree(rootNode,0);
+
         return new JmmSemanticsResult(parserResult, table, reports);
     }
 
@@ -107,7 +108,9 @@ public class JmmAnalysisImpl implements JmmAnalysis {
 
     private void printTree(JmmNode node, int level) {
         // Print the current node with indentation
-        System.out.println("  ".repeat(level) + node.getKind() + " " + node.getAttributes());
+        String s = " ";
+        if (node.hasAttribute("name")) s += "[" + node.get("name")+"]";
+        System.out.println("  ".repeat(level) + node.getKind() + " " + s);
 
         // Recursively print each child node
         for (JmmNode child : node.getChildren()) {

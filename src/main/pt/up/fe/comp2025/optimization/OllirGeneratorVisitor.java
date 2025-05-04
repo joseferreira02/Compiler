@@ -4,6 +4,7 @@ import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
+import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
 import java.util.List;
@@ -277,12 +278,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var name = node.get("name");
         code.append(name);
 
-        //invokestatic or virtual ?
-
-
-        // params
-
-
         List<JmmNode> params = node.getChildren(PARAM);
         String paramsCode = params.stream()
                 .map(this::visit)
@@ -292,16 +287,20 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
 
-        // type de retorno
         var returnTypeNode = node.getChild(0);
-        var retType = ollirTypes.toOllirType(returnTypeNode);
+        var retType = ollirTypes.toOllirType(types.convertType(returnTypeNode));
         code.append(retType);
         code.append(L_BRACKET);
 
         // rest of its children stmts
+
+
+
         var stmtsCode = node.getChildren(STMT).stream()
                 .map(this::visit)
                 .collect(Collectors.joining("\n   ", "   ", ""));
+
+
 
         code.append(stmtsCode);
         code.append(R_BRACKET);
@@ -371,7 +370,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private String visitExprStmt(JmmNode node, Void unused) {
         var expr = exprVisitor.visit(node);
-        return expr.getComputation() + expr.getCode() + END_STMT;
+        return expr.getComputation() ;
     }
 
 
@@ -384,10 +383,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
      */
     private String defaultVisit(JmmNode node, Void unused) {
 
+        StringBuilder result = new StringBuilder();
+
         for (var child : node.getChildren()) {
-            visit(child);
+            result.append(visit(child));
         }
 
-        return "";
+        return result.toString();
     }
 }

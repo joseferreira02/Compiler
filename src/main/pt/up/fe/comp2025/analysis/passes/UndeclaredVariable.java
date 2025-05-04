@@ -52,7 +52,19 @@ public class UndeclaredVariable extends AnalysisVisitor {
                 .anyMatch(field -> field.getName().equals(varRefName))) {
             return null;
         }
-        //table.getfields to check a name is in field
+
+        if(table.getImports().stream()
+                .map(importStr -> {
+                    String[] parts = importStr.split("\\.");
+                    return parts[parts.length - 1]; // Get the last part of the package
+                })
+                .toList().contains(varRefName)) {
+            return null;
+        }
+
+
+
+
 
         // Create error report
         var message = String.format("Variable '%s' does not exist.", varRefName);

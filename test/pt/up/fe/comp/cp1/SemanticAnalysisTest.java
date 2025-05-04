@@ -210,4 +210,11 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/VarThis.jmm"));
         TestUtils.noErrors(result);
     }
+
+    @Test
+    public void temp(){
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/basic/BasicClassWithFields.jmm"));
+        TestUtils.noErrors(result);
+    }
 }

@@ -58,6 +58,11 @@ public class TypeUtils {
         return t;
     }
 
+    public Type newReturnVoidType() {
+        Type t = new Type("void", false);
+        t.putObject("isImported", false);
+        return t;
+    }
 
     //converts a node with kind = "type" (name off the rule in grammar)  into an instance of table.type
     public  Type convertType(JmmNode typeNode) {

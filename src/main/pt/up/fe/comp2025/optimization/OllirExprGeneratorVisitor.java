@@ -149,6 +149,10 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         
         // Determine method return type
         Type returnType = types.getExprType(node);
+        if (returnType.hasAttribute("isImported") && (boolean) returnType.getObject("isImported")) {
+            returnType = new Type("void", false);
+
+        }
         String ollirReturnType = ollirTypes.toOllirType(returnType);
         
         // Create temporary variable to hold the result
@@ -179,9 +183,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         }
         
         // Generate the method call
-        computation.append(code).append(SPACE)
-                  .append(ASSIGN).append(ollirReturnType).append(SPACE)
-                  .append(invokeType).append("(")
+        computation.append(invokeType).append("(")
                   .append(target.getCode()).append(", \"")
                   .append(methodName).append("\"");
         
