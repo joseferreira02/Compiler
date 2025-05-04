@@ -54,6 +54,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(EXPR, this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmt);
         addVisit(WHILE_STMT, this::visitWhileStmt);
+        addVisit(VAR_DECL, this::visitVarDecl);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -289,9 +290,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         // type de retorno
         var returnTypeNode = node.getChild(0);
-        var retType = ollirTypes.toOllirType(TypeUtils.convertType(returnTypeNode));
+        var retType = ollirTypes.toOllirType(types.convertType(returnTypeNode));
         code.append(retType);
         code.append(L_BRACKET);
+
 
         // rest of its children stmts
         var stmtsCode = node.getChildren(STMT).stream()

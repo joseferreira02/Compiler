@@ -48,7 +48,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         // addVisit(RELATIONAL_EXPR, this::visitRelationalExpr);
         // addVisit(LOGICAL_EXPR, this::visitLogicalExpr);
         // addVisit(LENGTH_EXPR, this::visitLengthExpr);
-        addVisit(NEW_OBJECT_EXPR, this::visitNewObjectExpr);
+        //addVisit(NEW_OBJECT_EXPR, this::visitNewObjectExpr);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -70,12 +70,15 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return new OllirExprResult(value + ollirBoolType);
     }
 
+    /*
     private OllirExprResult visitString(JmmNode node, Void unused) {
         var stringType = TypeUtils.newStringType();
         String ollirStringType = ollirTypes.toOllirType(stringType);
         String code = node.get("value") + ollirStringType;
         return new OllirExprResult(code);
     }
+
+     */
 
     private OllirExprResult visitBinExpr(JmmNode node, Void unused) {
         var lhs = visit(node.getChild(0));
@@ -352,6 +355,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return OllirExprResult.EMPTY;
     }
 
+    /*
     private OllirExprResult visitMethodCallExpr(JmmNode node, Void unused) {
         StringBuilder computation = new StringBuilder();
 
@@ -406,5 +410,8 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         Type returnType = types.getExprType(node);
         String ollirRetType = ollirTypes.toOllirType(returnType);
 
+        return target;
+    }
+    */
 
 }
