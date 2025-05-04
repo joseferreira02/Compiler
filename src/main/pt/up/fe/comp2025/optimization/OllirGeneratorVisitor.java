@@ -54,13 +54,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(EXPR, this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmt);
         addVisit(WHILE_STMT, this::visitWhileStmt);
-        addVisit(VAR_DECL,this::visitVarDecl);
 
         setDefaultVisit(this::defaultVisit);
     }
-
-
-
+    
     // Contador para rótulos únicos
     private int labelCounter = 0;
     
@@ -81,8 +78,15 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String endLabel = newLabel("endif_");
         
         // Se a condição for falsa, pula para o bloco else
-        code.append("if (").append(condResult.getCode()).append(" ==.bool 0.bool) goto ").append(elseLabel).append(END_STMT);
-        
+        if (condResult.getCode() != null && !condResult.getCode().isEmpty()) {
+            code.append("if (").append(condResult.getCode()).append(" ==.bool 0.bool) goto ")
+                    .append(elseLabel).append(END_STMT);
+        } else {
+            // Fallback para condições faltando
+            code.append("if (0.bool ==.bool 0.bool) goto ")
+                    .append(elseLabel).append(END_STMT);
+        }
+
         // Bloco THEN (parte verdadeira)
         if (node.getNumChildren() > 1) {
             JmmNode thenNode = node.getChild(1);
@@ -146,8 +150,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             return visitArrayAssignment(node);
         }
 
-
-
         var rhs = exprVisitor.visit(node.getChild(1));
 
         StringBuilder code = new StringBuilder();
@@ -207,15 +209,15 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         
         // Construir a atribuição para o elemento do array
         code.append(arrayResult.getCode())
-            .append("[").append(indexResult.getCode()).append("]")
-            .append(typeString)
-            .append(SPACE)
-            .append(ASSIGN)
-            .append(typeString)
-            .append(SPACE)
-            .append(valueResult.getCode())
-            .append(END_STMT);
-            
+                .append("[").append(indexResult.getCode()).append("]")
+                .append(typeString)
+                .append(SPACE)
+                .append(ASSIGN)
+                .append(typeString)
+                .append(SPACE)
+                .append(valueResult.getCode())
+                .append(END_STMT);
+
         return code.toString();
     }
 
@@ -278,29 +280,23 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var name = node.get("name");
         code.append(name);
 
+        // params
         List<JmmNode> params = node.getChildren(PARAM);
         String paramsCode = params.stream()
                 .map(this::visit)
                 .collect(Collectors.joining(", "));
         code.append("(" + paramsCode + ")");
 
-
-
-
+        // type de retorno
         var returnTypeNode = node.getChild(0);
-        var retType = ollirTypes.toOllirType(types.convertType(returnTypeNode));
+        var retType = ollirTypes.toOllirType(TypeUtils.convertType(returnTypeNode));
         code.append(retType);
         code.append(L_BRACKET);
 
         // rest of its children stmts
-
-
-
         var stmtsCode = node.getChildren(STMT).stream()
                 .map(this::visit)
                 .collect(Collectors.joining("\n   ", "   ", ""));
-
-
 
         code.append(stmtsCode);
         code.append(R_BRACKET);
