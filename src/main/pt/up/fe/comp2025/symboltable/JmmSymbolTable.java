@@ -9,6 +9,8 @@ import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+
+//mudanças mínimas
 public class JmmSymbolTable extends AJmmSymbolTable {
 
     private final String className;

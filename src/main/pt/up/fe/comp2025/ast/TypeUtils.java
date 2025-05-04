@@ -10,6 +10,8 @@ import java.util.List;
 /**
  * Utility methods regarding types.
  */
+
+//update functions to support more types (other then "init")
 public class TypeUtils {
 
     private final JmmSymbolTable table;

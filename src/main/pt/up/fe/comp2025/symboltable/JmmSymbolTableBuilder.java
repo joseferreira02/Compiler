@@ -17,8 +17,6 @@ import java.util.Map;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
 
-
-
 public class JmmSymbolTableBuilder {
 
     // In case we want to already check for some semantic errors during symbol table building.
