@@ -110,21 +110,11 @@ stmt
     | expr EQUALS expr SEMI                 #AssignStmt
     | expr SEMI                             #ExprStmt
     | RETURN expr SEMI                      #ReturnStmt
-    | ifClause elseIfClause* elseClause     #IfStmt
+    | IF LPAREN expr RPAREN stmt ELSE stmt     #IfStmt
     | WHILE LPAREN expr RPAREN stmt         #WhileStmt
     ;
 
-ifClause
-    : IF LPAREN expr RPAREN stmt
-    ;
 
-elseIfClause
-    : ELSE IF LPAREN expr RPAREN stmt
-    ;
-
-elseClause
-    : ELSE stmt
-    ;
 
 // A type followed by an identifier (the name of a variable).
 param
@@ -147,7 +137,7 @@ expr
     | NEW name= ID LPAREN RPAREN                                #NewObjectExpr      // e.g. new Object()
     | NEW type LBRACKET expr RBRACKET                           #NewArrayExpr       // e.g. new int[3]
     | expr LBRACKET index= expr RBRACKET                        #ArrayAccessExpr    // e.g. a[2]
-    | expr DOT name= ID                                         #MemberAccess       // e.g. a.length
+    | expr DOT name= ID                                         #MemberAccessExpr       // e.g. a.length
     | expr DOT name= ID LPAREN (expr (COMMA expr)*)? RPAREN     #CallExpr           // e.g. a.func()
     | LPAREN expr RPAREN                                        #Grouping           // e.g. (a + b)
     | op= (NOT | PLUS | MINUS) expr                             #UnaryExpr          // e.g. !true

@@ -23,13 +23,13 @@ public enum Kind {
     STMT,
     ASSIGN_STMT,
     RETURN_STMT,
-    EXPR,
+    EXPR_STMT,
     BINARY_EXPR,
     INTEGER_LITERAL,
     IMPORT_DECL,
+    MEMBER_ACCESS_EXPR,
 
     GROUPING,
-    IF_CLAUSE,
     WHILE_STMT,
     IF_STMT,
     NEW_ARRAY_EXPR,
@@ -39,6 +39,7 @@ public enum Kind {
     ARRAY_EXPR, //TEMP
     CALL_EXPR, //TEMP
     THIS_EXPR,
+    SCOPE_STMT,
 
     VAR_REF_EXPR;
 

@@ -26,6 +26,9 @@ public class TypeUtils {
         this.currentMethod = currentMethod;
     }
 
+    public String getCurrentMethod() {
+        return this.currentMethod;
+    }
     //public static Type unkown() { }
 
     public static Type newIntType() {
@@ -107,7 +110,7 @@ public class TypeUtils {
 
 
     //Change name to calcutaleExprType
-    public Type convertExprType(JmmNode expr) {
+    private Type convertExprType(JmmNode expr) {
         switch (Kind.fromString(expr.getKind())){
             case INTEGER_LITERAL:
                 return newIntType();
@@ -171,8 +174,7 @@ public class TypeUtils {
                 if (!"boolean".equals(cond.getName()))
                     throw new RuntimeException("If condition is not boolean: " + cond.getName());
                 return newBoolType();
-            case IF_CLAUSE:
-                return getExprType(expr.getChild(0));
+
             case WHILE_STMT:
                 Type whileCond = getExprType(expr.getChild(0));
                 if (!"boolean".equals(whileCond.getName()))
@@ -181,6 +183,8 @@ public class TypeUtils {
 
             case THIS_EXPR:
                 return getExprType(expr.getParent());
+            case MEMBER_ACCESS_EXPR:
+                return  newIntType();
 
             case BINARY_EXPR:
                 if ("*+-/".contains(expr.get("op"))) {
@@ -195,6 +199,8 @@ public class TypeUtils {
 
     }
 
-
+    public Boolean isJustField(String varName) {
+        return table.isJustField(currentMethod, varName);
+    }
 
 }

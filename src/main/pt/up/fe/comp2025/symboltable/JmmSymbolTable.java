@@ -115,6 +115,36 @@ public class JmmSymbolTable extends AJmmSymbolTable {
                 .toList();
     }
 
+
+    public boolean isJustField(String methodSignature, String variable){
+
+        boolean isField = false;
+        boolean isLocal = false;
+
+        for(var field : this.getFields()) {
+            if (field.getName().equals(variable )) {
+                isField = true;
+                break;
+            }
+        }
+
+        for(var param : this.getParameters(methodSignature)) {
+            if (param.getName().equals( variable)) {
+                isLocal = true;
+                break;
+            }
+        }
+
+        for(var local : this.getLocalVariables(methodSignature)) {
+            if (local.getName().equals( variable)) {
+                isLocal = true;
+                break;
+            }
+        }
+
+        return isField && !isLocal;
+    }
+
     //if not local add static attribute
      public Type findVariable(String varName , String methodSignature) {
 

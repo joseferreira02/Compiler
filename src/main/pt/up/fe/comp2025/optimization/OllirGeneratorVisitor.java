@@ -51,14 +51,25 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
-        addVisit(EXPR, this::visitExprStmt);
+        addVisit(EXPR_STMT, this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmt);
         addVisit(WHILE_STMT, this::visitWhileStmt);
         addVisit(VAR_DECL, this::visitVarDecl);
+        addVisit(SCOPE_STMT, this::visitScopeStmt);
 
         setDefaultVisit(this::defaultVisit);
     }
-    
+
+    private String visitScopeStmt(JmmNode node, Void unused) {
+
+        StringBuilder code = new StringBuilder();
+        for (var child : node.getChildren()) {
+            code.append(visit(child));
+        }
+        return code.toString();
+    }
+
+
     // Contador para rótulos únicos
     private int labelCounter = 0;
     
@@ -145,6 +156,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code.toString();
     }
 
+
+
     private String visitAssignStmt(JmmNode node, Void unused) {
         // Verificar se estamos atribuindo a um elemento de array (ex: array[index] = value)
         if (node.getChild(0).getKind().equals(ARRAY_ACCESS_EXPR.getNodeName())) {
@@ -164,6 +177,20 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         Type thisType = types.getExprType(left);
         String typeString = ollirTypes.toOllirType(thisType);
         var varCode = left.get("name") + typeString;
+
+
+        if(left.getKind().equals(VAR_REF_EXPR.getNodeName())) {
+            String varName = left.get("name");
+            boolean isVarJustField = types.isJustField(varName);
+
+            if(isVarJustField){
+                //construct putfield
+                code.append(ollirTypes.buildPutFunction(varCode,rhs.getCode()));
+                return code.toString();
+            }
+        }
+
+        //if(child0 field) ? contruct putfield
 
         code.append(varCode);
         code.append(SPACE);
@@ -223,6 +250,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitReturn(JmmNode node, Void unused) {
+        //MUST CHECK IF IN SYMBOL TABLE FIELDS USE GETFIELD();
+
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
         Type retType = node.getNumChildren() > 0 ? types.getExprType(node.getChild(0)) : new Type("void", false);
 
@@ -247,6 +276,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitVarDecl(JmmNode jmmNode, Void unused) {
+
+        // only for fields
         StringBuilder code = new StringBuilder();
 
 
@@ -301,6 +332,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 .collect(Collectors.joining("\n   ", "   ", ""));
 
         code.append(stmtsCode);
+        if(returnTypeNode.get("name").equals("void")) {
+            code.append("ret").append(retType).append(END_STMT);
+        }
         code.append(R_BRACKET);
         code.append(NL);
 
@@ -367,7 +401,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitExprStmt(JmmNode node, Void unused) {
-        var expr = exprVisitor.visit(node);
+        var expr = exprVisitor.visit(node.getChild(0));
         return expr.getComputation() ;
     }
 

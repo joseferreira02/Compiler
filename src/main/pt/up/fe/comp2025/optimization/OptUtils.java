@@ -13,6 +13,8 @@ import static pt.up.fe.comp2025.ast.Kind.TYPE;
  */
 public class OptUtils {
 
+    private final String PUT_FIELD = "putfield(";
+    private final String PARENT_CLASS = "this";
 
     private final AccumulatorMap<String> temporaries;
 
@@ -37,6 +39,18 @@ public class OptUtils {
         return prefix + nextTempNum;
     }
 
+    public String  buildPutFunction(String varCode, String rhsCode) {
+
+        StringBuilder putFuntion = new StringBuilder();
+
+        putFuntion.append(PUT_FIELD);
+        //code.append("putfield(this,").append(varCode).append(",").append(rhs.getCode()).append(")").append(".V").append(END_STMT);
+        putFuntion.append(PARENT_CLASS).append(",");
+        putFuntion.append(varCode).append(",").append(rhsCode).append(")").append(".V").append(";\n");
+
+        return putFuntion.toString();
+    }
+
 
     public String toOllirType(JmmNode typeNode) {
 
@@ -53,6 +67,7 @@ public class OptUtils {
 
         return baseType;
     }
+
 
     private String toOllirType(String typeName) {
 

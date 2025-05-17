@@ -23,7 +23,8 @@ public class OllirTest {
     private static final String BASE_PATH = "pt/up/fe/comp/cp2/ollir/";
 
     static OllirResult getOllirResult(String filename) {
-        return CpUtils.getOllirResult(SpecsIo.getResource(BASE_PATH + filename), Collections.emptyMap(), false);
+        var code = SpecsIo.getResource(BASE_PATH + filename);
+        return CpUtils.getOllirResult(code, Collections.emptyMap(), false);
     }
 
     public void compileBasic(ClassUnit classUnit) {
