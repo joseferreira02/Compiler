@@ -4,10 +4,7 @@ import org.specs.comp.ollir.ClassUnit;
 import org.specs.comp.ollir.LiteralElement;
 import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.Operand;
-import org.specs.comp.ollir.inst.AssignInstruction;
-import org.specs.comp.ollir.inst.BinaryOpInstruction;
-import org.specs.comp.ollir.inst.ReturnInstruction;
-import org.specs.comp.ollir.inst.SingleOpInstruction;
+import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
@@ -59,6 +56,10 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(CondBranchInstruction.class, this::generateCondBranchInstruction);
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOpInstruction);
+        generators.put(GotoInstruction.class, this::generateGotoInstruction);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLengthInstruction);
     }
 
     private String apply(TreeNode node) {
@@ -96,8 +97,14 @@ public class JasminGenerator {
         var className = ollirResult.getOllirClass().getClassName();
         code.append(".class ").append(className).append(NL).append(NL);
 
-        // TODO: When you support 'extends', this must be updated
+        var superClass = ollirResult.getOllirClass().getSuperClass();
         var fullSuperClass = "java/lang/Object";
+
+        for(String i: ollirResult.getOllirClass().getImports()){
+            if(i.equals(superClass) || i.endsWith(superClass)){
+                fullSuperClass = i.replace(".", "/");
+            }
+        }
 
         code.append(".super ").append(fullSuperClass).append(NL);
 
@@ -141,13 +148,19 @@ public class JasminGenerator {
 
         var methodName = method.getMethodName();
 
-        // TODO: Hardcoded param types and return type, needs to be expanded
-        var params = "I";
-        var returnType = "I";
+        String params = method.getParams().stream()
+                .map(param -> types.getType(param.getType()))
+                .collect(Collectors.joining());
 
-        code.append("\n.method ").append(modifier)
-                .append(methodName)
-                .append("(" + params + ")" + returnType).append(NL);
+        String returnType = types.getType(method.getReturnType());
+
+
+        code.append("\n.method ").append(modifier);
+        if (method.isStaticMethod()) {
+            code.append("static ");
+        }
+                    code.append(methodName)
+                    .append("(" + params + ")" + returnType).append(NL);
 
         // Add limits
         code.append(TAB).append(".limit stack 99").append(NL);
@@ -157,6 +170,11 @@ public class JasminGenerator {
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
+            var labelsC = method.getLabels(inst).stream()
+                            .map(l -> l+ ":" + NL)
+                            .collect(Collectors.joining());
+
+            code.append(labelsC);
             code.append(instCode);
         }
 
@@ -238,5 +256,35 @@ public class JasminGenerator {
         code.append("ireturn").append(NL);
 
         return code.toString();
+    }
+
+    private String generateCondBranchInstruction(CondBranchInstruction condBranch) {
+        var code = new StringBuilder();
+
+        code.append(apply(condBranch.getCondition()));
+
+        var label = condBranch.getLabel();
+        code.append("ifne ").append(label).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateUnaryOpInstruction(UnaryOpInstruction unaryOp) {
+        var code = new StringBuilder();
+
+        code.append(apply(unaryOp.getOperand()));
+
+        code.append("iconst_1").append(NL);
+        code.append("ixor").append(NL);
+        
+        return code.toString();
+    }
+
+    private String generateGotoInstruction(GotoInstruction gotoInst) {
+        return "goto " + gotoInst.getLabel();
+    }
+
+      private String generateArrayLengthInstruction(ArrayLengthInstruction inst) {
+        return apply(inst.getOperands().getFirst()) + "arraylength" + NL;
     }
 }
