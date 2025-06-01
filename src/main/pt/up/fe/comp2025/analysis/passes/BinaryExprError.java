@@ -55,6 +55,17 @@ public class BinaryExprError extends AnalysisVisitor {
             if(condition) return null;
         }
 
+        Boolean leftOp = Boolean.TRUE.equals(left.getObject("isImported")) || left.equals(opType);
+        Boolean rightOp = Boolean.TRUE.equals(right.getObject("isImported")) || right.equals(opType);
+
+        Boolean condition = leftOp && rightOp;
+
+        if(Boolean.TRUE.equals(right.getObject("isImported")) || Boolean.TRUE.equals(left.getObject("isImported"))) condition = false;
+        if(left.getName().equals("int") && right.getName().equals("int") && (binaryNodeOp.equals("<") || binaryNodeOp.equals(">"))) condition = true;
+
+        if(condition) return null;
+
+
         // Create error report
         var message = String.format("Operation %s is impossible", binaryNodeOp);
         addReport(Report.newError(

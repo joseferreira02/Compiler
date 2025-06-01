@@ -33,7 +33,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
     @Override
     public JmmSemanticsResult buildSymbolTable(JmmParserResult parserResult) {
         JmmNode rootNode = parserResult.getRootNode();
-        printTree(rootNode,0);
+        //printTree(rootNode,0);
 
         var symbolTableBuilder = new JmmSymbolTableBuilder();
         SymbolTable table = symbolTableBuilder.build(rootNode);

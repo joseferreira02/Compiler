@@ -197,6 +197,7 @@ public class OllirTest {
     @Test
     public void basicMethodInvocation() {
         var result = getOllirResult("basic/BasicMethodInvocation.jmm");
+        System.out.println(result.getOllirCode());
 
         compileMethodInvocation(result.getOllirClass());
     }
