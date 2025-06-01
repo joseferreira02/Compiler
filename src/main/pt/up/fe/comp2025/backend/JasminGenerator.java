@@ -1,6 +1,13 @@
 package pt.up.fe.comp2025.backend;
 
+
+import org.specs.comp.ollir.ClassUnit;
+import org.specs.comp.ollir.LiteralElement;
+import org.specs.comp.ollir.Method;
+import org.specs.comp.ollir.Operand;
+
 import org.specs.comp.ollir.*;
+
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
 import org.specs.comp.ollir.type.ClassType;
@@ -96,6 +103,10 @@ public class JasminGenerator {
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(CondBranchInstruction.class, this::generateCondBranchInstruction);
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOpInstruction);
+        generators.put(GotoInstruction.class, this::generateGotoInstruction);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLengthInstruction);
         generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(NewInstruction.class, this::generateNewIntruction);
@@ -286,8 +297,16 @@ public class JasminGenerator {
         var className = ollirResult.getOllirClass().getClassName();
         code.append(".class ").append(className).append(NL).append(NL);
 
+        var superClass = ollirResult.getOllirClass().getSuperClass();
+        var fullSuperClass = "java/lang/Object";
 
         var fullSuperClass = (classUnit.getSuperClass() != null)? classUnit.getSuperClass() : "java/lang/Object";
+
+        for(String i: ollirResult.getOllirClass().getImports()){
+            if(i.equals(superClass) || i.endsWith(superClass)){
+                fullSuperClass = i.replace(".", "/");
+            }
+        }
 
         code.append(".super ").append(fullSuperClass).append(NL);
 
@@ -341,6 +360,19 @@ public class JasminGenerator {
 
         var methodName = method.getMethodName();
 
+        String params = method.getParams().stream()
+                .map(param -> types.getType(param.getType()))
+                .collect(Collectors.joining());
+
+        String returnType = types.getType(method.getReturnType());
+
+
+        code.append("\n.method ").append(modifier);
+        if (method.isStaticMethod()) {
+            code.append("static ");
+        }
+                    code.append(methodName)
+                    .append("(" + params + ")" + returnType).append(NL);
 
         StringBuilder params = new StringBuilder();
         for (var param : method.getParams()) {
@@ -378,6 +410,11 @@ public class JasminGenerator {
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
+            var labelsC = method.getLabels(inst).stream()
+                            .map(l -> l+ ":" + NL)
+                            .collect(Collectors.joining());
+
+            code.append(labelsC);
             code.append(instCode);
         }
 
@@ -547,5 +584,35 @@ public class JasminGenerator {
         }
 
         return code.toString();
+    }
+
+    private String generateCondBranchInstruction(CondBranchInstruction condBranch) {
+        var code = new StringBuilder();
+
+        code.append(apply(condBranch.getCondition()));
+
+        var label = condBranch.getLabel();
+        code.append("ifne ").append(label).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateUnaryOpInstruction(UnaryOpInstruction unaryOp) {
+        var code = new StringBuilder();
+
+        code.append(apply(unaryOp.getOperand()));
+
+        code.append("iconst_1").append(NL);
+        code.append("ixor").append(NL);
+        
+        return code.toString();
+    }
+
+    private String generateGotoInstruction(GotoInstruction gotoInst) {
+        return "goto " + gotoInst.getLabel();
+    }
+
+      private String generateArrayLengthInstruction(ArrayLengthInstruction inst) {
+        return apply(inst.getOperands().getFirst()) + "arraylength" + NL;
     }
 }

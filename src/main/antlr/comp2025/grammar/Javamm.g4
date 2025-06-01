@@ -38,7 +38,6 @@ RBRACKET : ']' ;
 
 WS : [ \t\n\r\f]+ -> skip ;
 
-
 // identifier
 ID : ([_$] | LETTER) ([_$] | LETTER | DEC_DIGIT)* ;
 LETTER : [a-zA-Z] ;
