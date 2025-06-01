@@ -184,15 +184,16 @@ public class TypeUtils {
             case THIS_EXPR:
                 return getExprType(expr.getParent());
             case MEMBER_ACCESS_EXPR:
-                return  newIntType();
-
-            case BINARY_EXPR:
+                return  newIntType();            case BINARY_EXPR:
                 if ("*+-/".contains(expr.get("op"))) {
                     return newIntType();
                 }
+                else if ("<><=>=".contains(expr.get("op"))) {
+                    return newBoolType(); 
+                }
                 else return newBoolType();
         }
-        //error
+       
         Type t = new Type("error",false);
         t.putObject("isImported",false);
         return t;

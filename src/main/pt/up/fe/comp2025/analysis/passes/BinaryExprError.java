@@ -29,9 +29,7 @@ public class BinaryExprError extends AnalysisVisitor {
         return null;
     }
 
-    private Void visitBinary(JmmNode binaryNode, SymbolTable table) {
-
-        TypeUtils t = new TypeUtils(table);
+    private Void visitBinary(JmmNode binaryNode, SymbolTable table) {        TypeUtils t = new TypeUtils(table);
         t.setCurrentMethod(this.currentMethod);
 
         var binaryNodeOp = binaryNode.get("op");
@@ -41,14 +39,21 @@ public class BinaryExprError extends AnalysisVisitor {
         Type right = t.getExprType(binaryNode.getChildren().get(1));
         Type opType = t.getExprType(binaryNode);
 
-        Boolean leftOp = Boolean.TRUE.equals(left.getObject("isImported")) || left.equals(opType);
-        Boolean rightOp = Boolean.TRUE.equals(right.getObject("isImported")) || right.equals(opType);
-
-        Boolean condition = leftOp && rightOp;
-
-        if(Boolean.TRUE.equals(right.getObject("isImported")) || Boolean.TRUE.equals(left.getObject("isImported"))) condition = false;
-
-        if(condition) return null;
+        // Special handling for relational operators (<, <=, >, >=)
+        if (binaryNodeOp.equals("<") || binaryNodeOp.equals("<=") || binaryNodeOp.equals(">") || binaryNodeOp.equals(">=")) {
+            if ("int".equals(left.getName()) && "int".equals(right.getName())) {
+                return null; // Valid operation
+            }
+        } else {
+            Boolean leftOp = Boolean.TRUE.equals(left.getObject("isImported")) || left.equals(opType);
+            Boolean rightOp = Boolean.TRUE.equals(right.getObject("isImported")) || right.equals(opType);
+            
+            Boolean condition = leftOp && rightOp;
+            
+            if(Boolean.TRUE.equals(right.getObject("isImported")) || Boolean.TRUE.equals(left.getObject("isImported"))) condition = false;
+            
+            if(condition) return null;
+        }
 
         // Create error report
         var message = String.format("Operation %s is impossible", binaryNodeOp);
