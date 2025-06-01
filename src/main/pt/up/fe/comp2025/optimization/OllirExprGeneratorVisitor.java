@@ -54,6 +54,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(NEW_ARRAY_EXPR, this::visitNewArrayExpr);
         addVisit(ARRAY_ACCESS_EXPR, this::visitArrayAccessExpr);
         addVisit(MEMBER_ACCESS_EXPR, this::visitMemberAccessExpr);
+        addVisit(NEW_OBJECT_EXPR, this::visitNewObjectExpr);
         // Removing undefined constants
         // addVisit(RELATIONAL_EXPR, this::visitRelationalExpr);
         // addVisit(LOGICAL_EXPR, this::visitLogicalExpr);
@@ -63,7 +64,24 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         setDefaultVisit(this::defaultVisit);
     }
 
-    private OllirExprResult visitMemberAccessExpr(JmmNode node,Void unused){
+
+
+    private OllirExprResult visitNewObjectExpr(JmmNode node,Void unused) {
+        //first we get the type
+        Type nodeType = types.getExprType(node);
+        String ollirType = ollirTypes.toOllirType(nodeType);
+        String code = ollirTypes.nextTemp() + ollirType;
+        StringBuilder computation = new StringBuilder();
+
+        computation.append(code).append(SPACE).append(ASSIGN).append(ollirType).append(SPACE).append("new(").append(node.get("name")).append(")").append(ollirType).append(END_STMT);
+        computation.append("invokespecial(").append(code).append(",\"<init>\")").append(".V").append(END_STMT);
+
+        return new OllirExprResult(code,computation);
+
+    }
+
+
+        private OllirExprResult visitMemberAccessExpr(JmmNode node,Void unused){
         String resOllirType = ollirTypes.toOllirType(types.getExprType(node));
         String code = ollirTypes.nextTemp() + resOllirType;
         StringBuilder computation = new StringBuilder();
@@ -227,7 +245,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         // Create temporary variable to hold the result
         String tempVar = ollirTypes.nextTemp();
         String code = tempVar + ollirReturnType;
-        
+        Boolean cond = true;
         // Build argument list
         String argsStr = args.stream()
                 .map(OllirExprResult::getCode)
@@ -236,24 +254,24 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         // Determine the correct invocation type
         String invokeType;
         String targetCode = target.getCode();
-        
-        if (targetCode.toLowerCase().matches("^[a-z]+\\.[a-z].*")) {
-            // If target appears to be a static reference (like io.println)
-            invokeType = "invokestatic";
-        } else if (targetCode.equals("this")) {
+
+       invokeType = "invokestatic";
+        if (targetCode.equals("this") || types.getExprType(targetNode).getName().equals(table.getClassName())) {
             // Method called on this object
-            invokeType = "invokevirtual";
-        } else if (isImportedStatic(targetCode)) {
-            // Static method on an imported class
-            invokeType = "invokestatic";
-        } else {
-            // Default to virtual call (instance method)
+            cond = false;
             invokeType = "invokevirtual";
         }
-        
+        if (isImportedStatic(targetCode)) {
+            // Static method on an imported class
+            invokeType = "invokestatic";
+        }
+
+        var temp = cond ? types.getExprType(targetNode).getName() : target.getCode();
+
+
         // Generate the method call
         computation.append(invokeType).append("(")
-                  .append(target.getCode()).append(", \"")
+                  .append(temp).append(", \"")
                   .append(methodName).append("\"");
         
         // Add arguments if any

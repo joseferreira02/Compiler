@@ -76,7 +76,7 @@ public class OptUtils {
             case "boolean" -> ".bool";
             case "String" -> ".String";
             case "void" -> ".V";
-            default -> "";
+            default -> "." + typeName;
         };
 
         return type;

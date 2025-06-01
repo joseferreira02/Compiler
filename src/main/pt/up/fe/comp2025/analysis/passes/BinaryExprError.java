@@ -47,6 +47,7 @@ public class BinaryExprError extends AnalysisVisitor {
         Boolean condition = leftOp && rightOp;
 
         if(Boolean.TRUE.equals(right.getObject("isImported")) || Boolean.TRUE.equals(left.getObject("isImported"))) condition = false;
+        if(left.getName().equals("int") && right.getName().equals("int") && (binaryNodeOp.equals("<") || binaryNodeOp.equals(">"))) condition = true;
 
         if(condition) return null;
 

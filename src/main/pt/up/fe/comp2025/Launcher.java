@@ -27,6 +27,9 @@ public class Launcher {
         }
         String code = SpecsIo.read(inputFile);
 
+
+
+
         // Parsing stage
         JmmParserImpl parser = new JmmParserImpl();
         JmmParserResult parserResult = parser.parse(code, config);
@@ -49,7 +52,7 @@ public class Launcher {
         TestUtils.noErrors(ollirResult.getReports());
 
         // Print OLLIR code
-        //System.out.println(ollirResult.getOllirCode());
+        System.out.println(ollirResult.getOllirCode());
 
         // Code generation stage
         JasminBackendImpl jasminGen = new JasminBackendImpl();
